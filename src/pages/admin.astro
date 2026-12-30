@@ -1,0 +1,1112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Admin Dashboard | Kaveri Nest Realty"
+  description="Staff sign-in to add, edit, publish, unpublish, and delete property listings and review visitor enquiries."
+>
+  <div class="page-header">
+    <p class="eyebrow">Staff Portal</p>
+    <h1>Admin dashboard</h1>
+    <p class="page-subtitle">
+      Sign in with an authorised admin account to manage property listings and read enquiries.
+      Published changes appear on the public site after a refresh.
+    </p>
+  </div>
+
+  <div id="admin-auth-status" class="status-box status-loading" role="status" aria-live="polite">
+    <p>Checking sign-in status...</p>
+  </div>
+
+  <section id="login-section" class="card auth-card" aria-labelledby="login-heading" hidden>
+    <h2 id="login-heading">Sign in</h2>
+    <div id="login-feedback" class="status-box status-error" role="alert" hidden></div>
+
+    <form id="login-form" class="enquiry-form" novalidate>
+      <div class="field">
+        <label for="login-email">Email address</label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          aria-describedby="login-email-error"
+        />
+        <span id="login-email-error" class="field-error"></span>
+      </div>
+
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          aria-describedby="login-password-error"
+        />
+        <span id="login-password-error" class="field-error"></span>
+      </div>
+
+      <button id="login-submit" class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <section id="non-admin-section" class="status-box status-error" hidden>
+    <h2>Admin access required</h2>
+    <p id="non-admin-email-text">Your account is not listed in the admins collection.</p>
+    <p>
+      Listings management and visitor enquiries are hidden and protected by Firestore security
+      rules.
+    </p>
+    <div class="actions-row">
+      <button id="rule-check-btn" class="btn btn-secondary" type="button">
+        Verify security rules
+      </button>
+      <button id="non-admin-signout-btn" class="btn btn-primary" type="button">Sign out</button>
+    </div>
+    <div id="rule-check-output" class="status-box" hidden></div>
+  </section>
+
+  <section id="admin-dashboard" hidden>
+    <div class="card admin-toolbar">
+      <div>
+        <p class="eyebrow" style="margin-bottom: 0.2rem;">Signed in as admin</p>
+        <p id="admin-user-email" style="margin: 0; font-weight: 600;"></p>
+      </div>
+      <div class="admin-toolbar-actions">
+        <button id="seed-sample-btn" class="btn btn-secondary" type="button">
+          Add 12 sample properties
+        </button>
+        <button id="refresh-admin-btn" class="btn btn-secondary" type="button">Refresh</button>
+        <button id="admin-signout-btn" class="btn btn-primary" type="button">Sign out</button>
+      </div>
+    </div>
+
+    <div id="admin-feedback" class="status-box" role="status" aria-live="polite" hidden></div>
+
+    <div class="admin-summary-grid" aria-label="Dashboard counts">
+      <div class="card summary-tile">
+        <p class="summary-label">Total listings</p>
+        <p id="stat-total" class="summary-value">0</p>
+      </div>
+      <div class="card summary-tile">
+        <p class="summary-label">Published</p>
+        <p id="stat-published" class="summary-value">0</p>
+      </div>
+      <div class="card summary-tile">
+        <p class="summary-label">Drafts</p>
+        <p id="stat-drafts" class="summary-value">0</p>
+      </div>
+      <div class="card summary-tile">
+        <p class="summary-label">Enquiries</p>
+        <p id="stat-enquiries" class="summary-value">0</p>
+      </div>
+    </div>
+
+    <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+      <button
+        id="tab-properties"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-properties"
+      >
+        Listings
+      </button>
+      <button
+        id="tab-enquiries"
+        class="tab-btn"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-enquiries"
+      >
+        Enquiries
+      </button>
+    </div>
+
+    <div id="panel-properties" role="tabpanel" aria-labelledby="tab-properties">
+      <section class="card admin-form-card" aria-labelledby="property-form-heading">
+        <h2 id="property-form-heading">Add property</h2>
+        <div id="property-form-feedback" class="status-box" role="status" aria-live="polite" hidden></div>
+
+        <form id="property-form" novalidate>
+          <input id="prop-edit-id" type="hidden" value="" />
+
+          <div class="admin-form-grid">
+            <div class="field field-full">
+              <label for="prop-title">Title</label>
+              <input id="prop-title" type="text" required placeholder="e.g. Sunlit 3 BHK Apartment in Indiranagar" />
+              <span id="prop-title-error" class="field-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="prop-purpose">Purpose</label>
+              <select id="prop-purpose">
+                <option value="sale">Sale</option>
+                <option value="rent">Rent</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="prop-type">Property type</label>
+              <select id="prop-type">
+                <option value="apartment">Apartment</option>
+                <option value="villa">Villa</option>
+                <option value="house">Independent House</option>
+                <option value="plot">Plot</option>
+                <option value="studio">Studio</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="prop-price">Price (Rs)</label>
+              <input id="prop-price" type="number" min="1" step="1" required placeholder="e.g. 8500000" />
+              <span id="prop-price-error" class="field-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="prop-city">City</label>
+              <input id="prop-city" type="text" required placeholder="e.g. Bengaluru" />
+              <span id="prop-city-error" class="field-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="prop-area">Area / Locality</label>
+              <input id="prop-area" type="text" required placeholder="e.g. Indiranagar" />
+              <span id="prop-area-error" class="field-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="prop-size">Size (sq ft)</label>
+              <input id="prop-size" type="number" min="1" step="1" required placeholder="e.g. 1450" />
+              <span id="prop-size-error" class="field-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="prop-bedrooms">Bedrooms</label>
+              <input id="prop-bedrooms" type="number" min="0" max="20" step="1" value="2" />
+              <span id="prop-bedrooms-error" class="field-error"></span>
+            </div>
+
+            <div class="field">
+              <label for="prop-bathrooms">Bathrooms</label>
+              <input id="prop-bathrooms" type="number" min="0" max="20" step="1" value="2" />
+              <span id="prop-bathrooms-error" class="field-error"></span>
+            </div>
+
+            <div class="field field-full">
+              <label for="prop-amenities">Amenities (comma-separated)</label>
+              <input
+                id="prop-amenities"
+                type="text"
+                placeholder="e.g. Lift, Covered parking, Power backup, Gym"
+              />
+              <span class="field-hint">Separate items with commas (up to 30 items).</span>
+            </div>
+
+            <div class="field field-full">
+              <label for="prop-images">Image paths (one per line)</label>
+              <textarea
+                id="prop-images"
+                rows="3"
+                placeholder="/images/apartment-living.svg"
+              >/images/property-placeholder.svg</textarea>
+              <span class="field-hint">Use local project paths starting with /images/ (no Firebase Storage).</span>
+              <span id="prop-images-error" class="field-error"></span>
+            </div>
+
+            <div class="field field-full">
+              <label for="prop-description">Description</label>
+              <textarea
+                id="prop-description"
+                rows="4"
+                required
+                placeholder="Describe the layout, natural light, and nearby landmarks."
+              ></textarea>
+              <span id="prop-description-error" class="field-error"></span>
+            </div>
+
+            <div class="field field-full">
+              <div class="checkbox-row">
+                <label class="checkbox-label" for="prop-featured">
+                  <input id="prop-featured" type="checkbox" />
+                  <span>Featured on home page</span>
+                </label>
+                <label class="checkbox-label" for="prop-published">
+                  <input id="prop-published" type="checkbox" checked />
+                  <span>Published (visible to visitors)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button id="prop-submit-btn" class="btn btn-primary" type="submit">Add property</button>
+            <button id="prop-cancel-btn" class="btn btn-secondary" type="button" hidden>
+              Cancel edit
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="listings-heading">
+        <h2 id="listings-heading">All listings</h2>
+        <div id="admin-properties-status" class="status-box status-loading" role="status" aria-live="polite" hidden></div>
+        <div id="admin-properties-list" class="admin-list"></div>
+      </section>
+    </div>
+
+    <div id="panel-enquiries" role="tabpanel" aria-labelledby="tab-enquiries" hidden>
+      <section aria-labelledby="enquiries-heading">
+        <h2 id="enquiries-heading">Visitor enquiries</h2>
+        <div id="admin-enquiries-status" class="status-box status-loading" role="status" aria-live="polite" hidden></div>
+        <div id="admin-enquiries-list" class="admin-list"></div>
+      </section>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+  import {
+    createProperty,
+    deleteEnquiry,
+    deleteProperty,
+    fetchAllEnquiries,
+    fetchAllProperties,
+    runNonAdminRuleCheck,
+    setPropertyPublished,
+    updateProperty,
+  } from '../lib/admin';
+  import { checkIsAdmin, getAuthErrorMessage, getFirebaseAuth } from '../lib/auth';
+  import { isFirebaseConfigured } from '../lib/firebase';
+  import { formatDate, formatIndianPrice, formatSize, getErrorMessage, isValidEmail } from '../lib/format';
+  import { SAMPLE_PROPERTIES } from '../lib/sampleData';
+  import {
+    PROPERTY_PURPOSES,
+    PROPERTY_TYPES,
+    PROPERTY_TYPE_LABELS,
+    type Enquiry,
+    type Property,
+    type PropertyInput,
+    type PropertyPurpose,
+    type PropertyType,
+  } from '../types/property';
+
+  const authStatusEl = document.querySelector<HTMLDivElement>('#admin-auth-status');
+  const loginSection = document.querySelector<HTMLElement>('#login-section');
+  const loginForm = document.querySelector<HTMLFormElement>('#login-form');
+  const loginFeedback = document.querySelector<HTMLDivElement>('#login-feedback');
+  const loginEmailInput = document.querySelector<HTMLInputElement>('#login-email');
+  const loginPasswordInput = document.querySelector<HTMLInputElement>('#login-password');
+  const loginSubmitBtn = document.querySelector<HTMLButtonElement>('#login-submit');
+
+  const nonAdminSection = document.querySelector<HTMLElement>('#non-admin-section');
+  const nonAdminEmailText = document.querySelector<HTMLParagraphElement>('#non-admin-email-text');
+  const ruleCheckBtn = document.querySelector<HTMLButtonElement>('#rule-check-btn');
+  const ruleCheckOutput = document.querySelector<HTMLDivElement>('#rule-check-output');
+  const nonAdminSignoutBtn = document.querySelector<HTMLButtonElement>('#non-admin-signout-btn');
+
+  const dashboardSection = document.querySelector<HTMLElement>('#admin-dashboard');
+  const adminUserEmail = document.querySelector<HTMLParagraphElement>('#admin-user-email');
+  const seedBtn = document.querySelector<HTMLButtonElement>('#seed-sample-btn');
+  const refreshBtn = document.querySelector<HTMLButtonElement>('#refresh-admin-btn');
+  const adminSignoutBtn = document.querySelector<HTMLButtonElement>('#admin-signout-btn');
+  const adminFeedback = document.querySelector<HTMLDivElement>('#admin-feedback');
+
+  const statTotal = document.querySelector<HTMLParagraphElement>('#stat-total');
+  const statPublished = document.querySelector<HTMLParagraphElement>('#stat-published');
+  const statDrafts = document.querySelector<HTMLParagraphElement>('#stat-drafts');
+  const statEnquiries = document.querySelector<HTMLParagraphElement>('#stat-enquiries');
+
+  const tabProperties = document.querySelector<HTMLButtonElement>('#tab-properties');
+  const tabEnquiries = document.querySelector<HTMLButtonElement>('#tab-enquiries');
+  const panelProperties = document.querySelector<HTMLDivElement>('#panel-properties');
+  const panelEnquiries = document.querySelector<HTMLDivElement>('#panel-enquiries');
+
+  const propertyFormHeading = document.querySelector<HTMLHeadingElement>('#property-form-heading');
+  const propertyFormFeedback = document.querySelector<HTMLDivElement>('#property-form-feedback');
+  const propertyForm = document.querySelector<HTMLFormElement>('#property-form');
+  const editIdInput = document.querySelector<HTMLInputElement>('#prop-edit-id');
+  const titleInput = document.querySelector<HTMLInputElement>('#prop-title');
+  const purposeSelect = document.querySelector<HTMLSelectElement>('#prop-purpose');
+  const typeSelect = document.querySelector<HTMLSelectElement>('#prop-type');
+  const priceInput = document.querySelector<HTMLInputElement>('#prop-price');
+  const cityInput = document.querySelector<HTMLInputElement>('#prop-city');
+  const areaInput = document.querySelector<HTMLInputElement>('#prop-area');
+  const sizeInput = document.querySelector<HTMLInputElement>('#prop-size');
+  const bedroomsInput = document.querySelector<HTMLInputElement>('#prop-bedrooms');
+  const bathroomsInput = document.querySelector<HTMLInputElement>('#prop-bathrooms');
+  const amenitiesInput = document.querySelector<HTMLInputElement>('#prop-amenities');
+  const imagesInput = document.querySelector<HTMLTextAreaElement>('#prop-images');
+  const descriptionInput = document.querySelector<HTMLTextAreaElement>('#prop-description');
+  const featuredCheckbox = document.querySelector<HTMLInputElement>('#prop-featured');
+  const publishedCheckbox = document.querySelector<HTMLInputElement>('#prop-published');
+  const propSubmitBtn = document.querySelector<HTMLButtonElement>('#prop-submit-btn');
+  const propCancelBtn = document.querySelector<HTMLButtonElement>('#prop-cancel-btn');
+
+  const propertiesStatusEl = document.querySelector<HTMLDivElement>('#admin-properties-status');
+  const propertiesListEl = document.querySelector<HTMLDivElement>('#admin-properties-list');
+  const enquiriesStatusEl = document.querySelector<HTMLDivElement>('#admin-enquiries-status');
+  const enquiriesListEl = document.querySelector<HTMLDivElement>('#admin-enquiries-list');
+
+  let currentProperties: Property[] = [];
+  let currentEnquiries: Enquiry[] = [];
+
+  function setBanner(el: HTMLDivElement | null, message: string, kind: 'success' | 'error' | 'loading'): void {
+    if (!el) {
+      return;
+    }
+    el.hidden = false;
+    el.className = 'status-box';
+    if (kind === 'success') {
+      el.classList.add('status-success');
+    } else if (kind === 'error') {
+      el.classList.add('status-error');
+    } else {
+      el.classList.add('status-loading');
+    }
+    el.replaceChildren();
+    const p = document.createElement('p');
+    p.textContent = message;
+    el.appendChild(p);
+  }
+
+  function hideBanner(el: HTMLDivElement | null): void {
+    if (!el) {
+      return;
+    }
+    el.hidden = true;
+    el.replaceChildren();
+  }
+
+  function setError(id: string, message: string, input: HTMLInputElement | HTMLTextAreaElement | null): void {
+    const errorEl = document.querySelector<HTMLSpanElement>(`#${id}`);
+    if (errorEl) {
+      errorEl.textContent = message;
+    }
+    if (input) {
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+      } else {
+        input.removeAttribute('aria-invalid');
+      }
+    }
+  }
+
+  function clearPrivateData(): void {
+    currentProperties = [];
+    currentEnquiries = [];
+    propertiesListEl?.replaceChildren();
+    enquiriesListEl?.replaceChildren();
+    if (statTotal) statTotal.textContent = '0';
+    if (statPublished) statPublished.textContent = '0';
+    if (statDrafts) statDrafts.textContent = '0';
+    if (statEnquiries) statEnquiries.textContent = '0';
+    hideBanner(adminFeedback);
+    hideBanner(propertyFormFeedback);
+    hideBanner(ruleCheckOutput);
+    resetPropertyForm();
+  }
+
+  function showSignedOutView(): void {
+    clearPrivateData();
+    if (authStatusEl) authStatusEl.hidden = true;
+    if (nonAdminSection) nonAdminSection.hidden = true;
+    if (dashboardSection) dashboardSection.hidden = true;
+    if (loginSection) loginSection.hidden = false;
+  }
+
+  function showNonAdminView(email: string): void {
+    clearPrivateData();
+    if (authStatusEl) authStatusEl.hidden = true;
+    if (loginSection) loginSection.hidden = true;
+    if (dashboardSection) dashboardSection.hidden = true;
+    if (nonAdminEmailText) {
+      nonAdminEmailText.textContent = `Signed in as ${email}, which is not listed in the admins collection.`;
+    }
+    if (nonAdminSection) nonAdminSection.hidden = false;
+  }
+
+  function showAdminView(email: string): void {
+    if (authStatusEl) authStatusEl.hidden = true;
+    if (loginSection) loginSection.hidden = true;
+    if (nonAdminSection) nonAdminSection.hidden = true;
+    if (adminUserEmail) adminUserEmail.textContent = email;
+    if (dashboardSection) dashboardSection.hidden = false;
+  }
+
+  function switchTab(active: 'properties' | 'enquiries'): void {
+    const showProps = active === 'properties';
+    if (tabProperties) tabProperties.setAttribute('aria-selected', String(showProps));
+    if (tabEnquiries) tabEnquiries.setAttribute('aria-selected', String(!showProps));
+    if (panelProperties) panelProperties.hidden = !showProps;
+    if (panelEnquiries) panelEnquiries.hidden = showProps;
+  }
+
+  function updateCounts(): void {
+    const publishedCount = currentProperties.filter((item) => item.published).length;
+    if (statTotal) statTotal.textContent = String(currentProperties.length);
+    if (statPublished) statPublished.textContent = String(publishedCount);
+    if (statDrafts) statDrafts.textContent = String(currentProperties.length - publishedCount);
+    if (statEnquiries) statEnquiries.textContent = String(currentEnquiries.length);
+  }
+
+  function resetPropertyForm(): void {
+    propertyForm?.reset();
+    if (editIdInput) editIdInput.value = '';
+    if (bedroomsInput) bedroomsInput.value = '2';
+    if (bathroomsInput) bathroomsInput.value = '2';
+    if (imagesInput) imagesInput.value = '/images/property-placeholder.svg';
+    if (publishedCheckbox) publishedCheckbox.checked = true;
+    if (featuredCheckbox) featuredCheckbox.checked = false;
+    if (propertyFormHeading) propertyFormHeading.textContent = 'Add property';
+    if (propSubmitBtn) propSubmitBtn.textContent = 'Add property';
+    if (propCancelBtn) propCancelBtn.hidden = true;
+
+    setError('prop-title-error', '', titleInput);
+    setError('prop-price-error', '', priceInput);
+    setError('prop-city-error', '', cityInput);
+    setError('prop-area-error', '', areaInput);
+    setError('prop-size-error', '', sizeInput);
+    setError('prop-bedrooms-error', '', bedroomsInput);
+    setError('prop-bathrooms-error', '', bathroomsInput);
+    setError('prop-images-error', '', imagesInput);
+    setError('prop-description-error', '', descriptionInput);
+  }
+
+  function populateFormForEdit(property: Property): void {
+    hideBanner(propertyFormFeedback);
+    if (editIdInput) editIdInput.value = property.id;
+    if (titleInput) titleInput.value = property.title;
+    if (purposeSelect) purposeSelect.value = property.purpose;
+    if (typeSelect) typeSelect.value = property.type;
+    if (priceInput) priceInput.value = String(property.price);
+    if (cityInput) cityInput.value = property.city;
+    if (areaInput) areaInput.value = property.area;
+    if (sizeInput) sizeInput.value = String(property.sizeSqft);
+    if (bedroomsInput) bedroomsInput.value = String(property.bedrooms);
+    if (bathroomsInput) bathroomsInput.value = String(property.bathrooms);
+    if (amenitiesInput) amenitiesInput.value = property.amenities.join(', ');
+    if (imagesInput) imagesInput.value = property.images.join('\n');
+    if (descriptionInput) descriptionInput.value = property.description;
+    if (featuredCheckbox) featuredCheckbox.checked = property.featured;
+    if (publishedCheckbox) publishedCheckbox.checked = property.published;
+
+    if (propertyFormHeading) propertyFormHeading.textContent = 'Edit property';
+    if (propSubmitBtn) propSubmitBtn.textContent = 'Save changes';
+    if (propCancelBtn) propCancelBtn.hidden = false;
+
+    switchTab('properties');
+    propertyForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    titleInput?.focus();
+  }
+
+  function parsePropertyPurpose(value: string): PropertyPurpose {
+    return PROPERTY_PURPOSES.find((item) => item === value) ?? 'sale';
+  }
+
+  function parsePropertyType(value: string): PropertyType {
+    return PROPERTY_TYPES.find((item) => item === value) ?? 'apartment';
+  }
+
+  function validatePropertyForm(): PropertyInput | null {
+    const title = titleInput?.value.trim() ?? '';
+    const city = cityInput?.value.trim() ?? '';
+    const area = areaInput?.value.trim() ?? '';
+    const price = Number(priceInput?.value ?? '');
+    const sizeSqft = Number(sizeInput?.value ?? '');
+    const bedrooms = Number(bedroomsInput?.value ?? '');
+    const bathrooms = Number(bathroomsInput?.value ?? '');
+    const description = descriptionInput?.value.trim() ?? '';
+    const amenitiesRaw = amenitiesInput?.value ?? '';
+    const imagesRaw = imagesInput?.value ?? '';
+
+    const amenities = amenitiesRaw
+      .split(',')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0)
+      .slice(0, 30);
+
+    const images = imagesRaw
+      .split(/[\n,]/)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
+
+    let firstInvalid: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+    if (title.length < 3 || title.length > 120) {
+      setError('prop-title-error', 'Enter a title between 3 and 120 characters.', titleInput);
+      firstInvalid = firstInvalid ?? titleInput;
+    } else {
+      setError('prop-title-error', '', titleInput);
+    }
+
+    if (!Number.isFinite(price) || price <= 0) {
+      setError('prop-price-error', 'Enter a positive price in rupees.', priceInput);
+      firstInvalid = firstInvalid ?? priceInput;
+    } else {
+      setError('prop-price-error', '', priceInput);
+    }
+
+    if (city.length < 2 || city.length > 60) {
+      setError('prop-city-error', 'Enter a city name (2 to 60 characters).', cityInput);
+      firstInvalid = firstInvalid ?? cityInput;
+    } else {
+      setError('prop-city-error', '', cityInput);
+    }
+
+    if (area.length < 2 || area.length > 80) {
+      setError('prop-area-error', 'Enter an area or locality (2 to 80 characters).', areaInput);
+      firstInvalid = firstInvalid ?? areaInput;
+    } else {
+      setError('prop-area-error', '', areaInput);
+    }
+
+    if (!Number.isFinite(sizeSqft) || sizeSqft <= 0) {
+      setError('prop-size-error', 'Enter a positive area size in sq ft.', sizeInput);
+      firstInvalid = firstInvalid ?? sizeInput;
+    } else {
+      setError('prop-size-error', '', sizeInput);
+    }
+
+    if (!Number.isFinite(bedrooms) || bedrooms < 0 || bedrooms > 20) {
+      setError('prop-bedrooms-error', 'Enter bedrooms between 0 and 20.', bedroomsInput);
+      firstInvalid = firstInvalid ?? bedroomsInput;
+    } else {
+      setError('prop-bedrooms-error', '', bedroomsInput);
+    }
+
+    if (!Number.isFinite(bathrooms) || bathrooms < 0 || bathrooms > 20) {
+      setError('prop-bathrooms-error', 'Enter bathrooms between 0 and 20.', bathroomsInput);
+      firstInvalid = firstInvalid ?? bathroomsInput;
+    } else {
+      setError('prop-bathrooms-error', '', bathroomsInput);
+    }
+
+    const hasInvalidImagePath = images.some((item) => !item.startsWith('/') || item.startsWith('//'));
+    if (images.length < 1 || images.length > 12 || hasInvalidImagePath) {
+      setError(
+        'prop-images-error',
+        'Add 1 to 12 local image paths starting with / (for example /images/property-placeholder.svg).',
+        imagesInput,
+      );
+      firstInvalid = firstInvalid ?? imagesInput;
+    } else {
+      setError('prop-images-error', '', imagesInput);
+    }
+
+    if (description.length < 10 || description.length > 3000) {
+      setError(
+        'prop-description-error',
+        'Enter a description between 10 and 3000 characters.',
+        descriptionInput,
+      );
+      firstInvalid = firstInvalid ?? descriptionInput;
+    } else {
+      setError('prop-description-error', '', descriptionInput);
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return null;
+    }
+
+    return {
+      title,
+      purpose: parsePropertyPurpose(purposeSelect?.value ?? 'sale'),
+      type: parsePropertyType(typeSelect?.value ?? 'apartment'),
+      city,
+      area,
+      price: Math.round(price),
+      bedrooms: Math.round(bedrooms),
+      bathrooms: Math.round(bathrooms),
+      sizeSqft: Math.round(sizeSqft),
+      amenities,
+      images,
+      description,
+      featured: Boolean(featuredCheckbox?.checked),
+      published: Boolean(publishedCheckbox?.checked),
+    };
+  }
+
+  function renderPropertiesList(): void {
+    if (!propertiesListEl || !propertiesStatusEl) {
+      return;
+    }
+    propertiesListEl.replaceChildren();
+
+    if (currentProperties.length === 0) {
+      setBanner(
+        propertiesStatusEl,
+        'No listings yet. Add a property above or click "Add 12 sample properties".',
+        'loading',
+      );
+      propertiesStatusEl.className = 'status-box';
+      return;
+    }
+
+    hideBanner(propertiesStatusEl);
+
+    for (const property of currentProperties) {
+      const card = document.createElement('article');
+      card.className = 'card admin-item-card admin-item-card-row';
+
+      const info = document.createElement('div');
+      info.className = 'admin-item-info';
+
+      const badgeRow = document.createElement('div');
+      badgeRow.style.display = 'flex';
+      badgeRow.style.flexWrap = 'wrap';
+      badgeRow.style.gap = '0.4rem';
+
+      const pubBadge = document.createElement('span');
+      pubBadge.className = `badge ${property.published ? 'badge-published' : 'badge-draft'}`;
+      pubBadge.textContent = property.published ? 'Published' : 'Draft';
+      badgeRow.appendChild(pubBadge);
+
+      const purposeBadge = document.createElement('span');
+      purposeBadge.className = `badge ${property.purpose === 'sale' ? 'badge-sale' : 'badge-rent'}`;
+      purposeBadge.textContent = property.purpose === 'sale' ? 'Sale' : 'Rent';
+      badgeRow.appendChild(purposeBadge);
+
+      if (property.featured) {
+        const featBadge = document.createElement('span');
+        featBadge.className = 'badge badge-featured';
+        featBadge.textContent = 'Featured';
+        badgeRow.appendChild(featBadge);
+      }
+
+      const titleHeading = document.createElement('h3');
+      titleHeading.className = 'admin-item-title';
+      if (property.published) {
+        const link = document.createElement('a');
+        link.href = `/property?id=${encodeURIComponent(property.id)}`;
+        link.textContent = property.title;
+        titleHeading.appendChild(link);
+      } else {
+        titleHeading.textContent = property.title;
+      }
+
+      const meta = document.createElement('p');
+      meta.className = 'admin-item-meta';
+      const bedroomText = property.type === 'plot' ? 'Open plot' : `${property.bedrooms} BHK`;
+      meta.textContent = `${formatIndianPrice(property.price, property.purpose)} • ${property.area}, ${property.city} • ${PROPERTY_TYPE_LABELS[property.type]} • ${bedroomText} • ${formatSize(property.sizeSqft)}`;
+
+      const idText = document.createElement('p');
+      idText.className = 'field-hint';
+      idText.style.margin = '0';
+      idText.textContent = `ID: ${property.id}`;
+
+      info.append(badgeRow, titleHeading, meta, idText);
+
+      const actions = document.createElement('div');
+      actions.className = 'admin-item-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-secondary';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => {
+        populateFormForEdit(property);
+      });
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'btn btn-secondary';
+      toggleBtn.textContent = property.published ? 'Unpublish' : 'Publish';
+      toggleBtn.addEventListener('click', async () => {
+        toggleBtn.disabled = true;
+        try {
+          await setPropertyPublished(property.id, !property.published);
+          setBanner(
+            adminFeedback,
+            property.published
+              ? `"${property.title}" was unpublished and removed from the public site.`
+              : `"${property.title}" is now published.`,
+            'success',
+          );
+          await loadAdminData();
+        } catch (error: unknown) {
+          setBanner(adminFeedback, getErrorMessage(error, 'Could not update listing status.'), 'error');
+          toggleBtn.disabled = false;
+        }
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        const confirmed = window.confirm(`Delete "${property.title}" permanently?`);
+        if (!confirmed) {
+          return;
+        }
+        delBtn.disabled = true;
+        try {
+          await deleteProperty(property.id);
+          if (editIdInput?.value === property.id) {
+            resetPropertyForm();
+          }
+          setBanner(adminFeedback, `"${property.title}" was deleted.`, 'success');
+          await loadAdminData();
+        } catch (error: unknown) {
+          setBanner(adminFeedback, getErrorMessage(error, 'Could not delete listing.'), 'error');
+          delBtn.disabled = false;
+        }
+      });
+
+      actions.append(editBtn, toggleBtn, delBtn);
+      card.append(info, actions);
+      propertiesListEl.appendChild(card);
+    }
+  }
+
+  function renderEnquiriesList(): void {
+    if (!enquiriesListEl || !enquiriesStatusEl) {
+      return;
+    }
+    enquiriesListEl.replaceChildren();
+
+    if (currentEnquiries.length === 0) {
+      setBanner(enquiriesStatusEl, 'No visitor enquiries have been submitted yet.', 'loading');
+      enquiriesStatusEl.className = 'status-box';
+      return;
+    }
+
+    hideBanner(enquiriesStatusEl);
+
+    for (const enquiry of currentEnquiries) {
+      const card = document.createElement('article');
+      card.className = 'card admin-item-card';
+
+      const topRow = document.createElement('div');
+      topRow.style.display = 'flex';
+      topRow.style.flexWrap = 'wrap';
+      topRow.style.justifyContent = 'space-between';
+      topRow.style.alignItems = 'flex-start';
+      topRow.style.gap = '0.75rem';
+
+      const info = document.createElement('div');
+      info.className = 'admin-item-info';
+
+      const heading = document.createElement('h3');
+      heading.className = 'admin-item-title';
+      heading.textContent = enquiry.name;
+
+      const contactLine = document.createElement('p');
+      contactLine.className = 'admin-item-meta';
+      const emailLink = document.createElement('a');
+      emailLink.href = `mailto:${enquiry.email}`;
+      emailLink.textContent = enquiry.email;
+      const phoneLink = document.createElement('a');
+      phoneLink.href = `tel:${enquiry.phone}`;
+      phoneLink.textContent = enquiry.phone;
+      contactLine.append(emailLink, ' • ', phoneLink, ` • ${formatDate(enquiry.createdAt)}`);
+
+      const refLine = document.createElement('p');
+      refLine.className = 'admin-item-meta';
+      if (enquiry.propertyId) {
+        const propLink = document.createElement('a');
+        propLink.href = `/property?id=${encodeURIComponent(enquiry.propertyId)}`;
+        propLink.textContent = enquiry.propertyId;
+        refLine.append('Property ID: ', propLink);
+      } else {
+        refLine.textContent = 'General enquiry (no specific property)';
+      }
+
+      info.append(heading, contactLine, refLine);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', async () => {
+        const confirmed = window.confirm(`Delete enquiry from ${enquiry.name}?`);
+        if (!confirmed) {
+          return;
+        }
+        delBtn.disabled = true;
+        try {
+          await deleteEnquiry(enquiry.id);
+          setBanner(adminFeedback, 'Enquiry deleted.', 'success');
+          await loadAdminData();
+        } catch (error: unknown) {
+          setBanner(adminFeedback, getErrorMessage(error, 'Could not delete enquiry.'), 'error');
+          delBtn.disabled = false;
+        }
+      });
+
+      topRow.append(info, delBtn);
+
+      const msg = document.createElement('p');
+      msg.className = 'enquiry-message';
+      msg.textContent = enquiry.message;
+
+      card.append(topRow, msg);
+      enquiriesListEl.appendChild(card);
+    }
+  }
+
+  async function loadAdminData(): Promise<void> {
+    setBanner(propertiesStatusEl, 'Loading listings...', 'loading');
+    setBanner(enquiriesStatusEl, 'Loading enquiries...', 'loading');
+
+    try {
+      const [properties, enquiries] = await Promise.all([
+        fetchAllProperties(),
+        fetchAllEnquiries(),
+      ]);
+      currentProperties = properties;
+      currentEnquiries = enquiries;
+      updateCounts();
+      renderPropertiesList();
+      renderEnquiriesList();
+    } catch (error: unknown) {
+      const msg = getErrorMessage(error, 'Could not load admin data. Please try again.');
+      setBanner(propertiesStatusEl, msg, 'error');
+      setBanner(enquiriesStatusEl, msg, 'error');
+    }
+  }
+
+  tabProperties?.addEventListener('click', () => switchTab('properties'));
+  tabEnquiries?.addEventListener('click', () => switchTab('enquiries'));
+
+  propCancelBtn?.addEventListener('click', () => {
+    hideBanner(propertyFormFeedback);
+    resetPropertyForm();
+  });
+
+  propertyForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    hideBanner(propertyFormFeedback);
+
+    const payload = validatePropertyForm();
+    if (!payload) {
+      return;
+    }
+
+    const editId = editIdInput?.value.trim() ?? '';
+    if (propSubmitBtn) {
+      propSubmitBtn.disabled = true;
+      propSubmitBtn.textContent = editId ? 'Saving changes...' : 'Adding property...';
+    }
+
+    try {
+      if (editId) {
+        await updateProperty(editId, payload);
+        setBanner(propertyFormFeedback, 'Listing updated.', 'success');
+      } else {
+        await createProperty(payload);
+        setBanner(propertyFormFeedback, 'New listing added.', 'success');
+      }
+      resetPropertyForm();
+      await loadAdminData();
+    } catch (error: unknown) {
+      setBanner(
+        propertyFormFeedback,
+        getErrorMessage(error, 'Could not save listing. Check the fields and try again.'),
+        'error',
+      );
+    } finally {
+      if (propSubmitBtn) {
+        propSubmitBtn.disabled = false;
+        propSubmitBtn.textContent = editIdInput?.value.trim() ? 'Save changes' : 'Add property';
+      }
+    }
+  });
+
+  seedBtn?.addEventListener('click', async () => {
+    hideBanner(adminFeedback);
+    seedBtn.disabled = true;
+    seedBtn.textContent = 'Adding sample properties...';
+
+    try {
+      const existingTitles = new Set(
+        currentProperties.map((item) => item.title.trim().toLowerCase()),
+      );
+      let addedCount = 0;
+      let skippedCount = 0;
+
+      for (const sample of SAMPLE_PROPERTIES) {
+        if (existingTitles.has(sample.title.trim().toLowerCase())) {
+          skippedCount += 1;
+          continue;
+        }
+        await createProperty(sample);
+        addedCount += 1;
+      }
+
+      if (addedCount === 0) {
+        setBanner(
+          adminFeedback,
+          `All ${skippedCount} sample properties already exist in Firestore.`,
+          'success',
+        );
+      } else {
+        setBanner(
+          adminFeedback,
+          `Added ${addedCount} sample properties (${skippedCount} already existed).`,
+          'success',
+        );
+      }
+      await loadAdminData();
+    } catch (error: unknown) {
+      setBanner(
+        adminFeedback,
+        getErrorMessage(error, 'Could not add sample properties right now.'),
+        'error',
+      );
+    } finally {
+      seedBtn.disabled = false;
+      seedBtn.textContent = 'Add 12 sample properties';
+    }
+  });
+
+  refreshBtn?.addEventListener('click', () => {
+    hideBanner(adminFeedback);
+    void loadAdminData();
+  });
+
+  loginForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    hideBanner(loginFeedback);
+
+    const email = loginEmailInput?.value.trim() ?? '';
+    const password = loginPasswordInput?.value ?? '';
+    let valid = true;
+
+    if (!isValidEmail(email)) {
+      setError('login-email-error', 'Please enter a valid email address.', loginEmailInput);
+      valid = false;
+    } else {
+      setError('login-email-error', '', loginEmailInput);
+    }
+
+    if (!password) {
+      setError('login-password-error', 'Please enter your password.', loginPasswordInput);
+      valid = false;
+    } else {
+      setError('login-password-error', '', loginPasswordInput);
+    }
+
+    if (!valid) {
+      return;
+    }
+
+    if (loginSubmitBtn) {
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = 'Signing in...';
+    }
+
+    try {
+      await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
+      loginForm.reset();
+    } catch (error: unknown) {
+      setBanner(loginFeedback, getAuthErrorMessage(error), 'error');
+    } finally {
+      if (loginSubmitBtn) {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = 'Sign in';
+      }
+    }
+  });
+
+  async function handleSignOut(): Promise<void> {
+    clearPrivateData();
+    try {
+      await signOut(getFirebaseAuth());
+    } catch (error: unknown) {
+      setBanner(adminFeedback, getErrorMessage(error, 'Could not sign out.'), 'error');
+    }
+  }
+
+  adminSignoutBtn?.addEventListener('click', () => {
+    void handleSignOut();
+  });
+
+  nonAdminSignoutBtn?.addEventListener('click', () => {
+    void handleSignOut();
+  });
+
+  ruleCheckBtn?.addEventListener('click', async () => {
+    if (!ruleCheckOutput) {
+      return;
+    }
+    ruleCheckBtn.disabled = true;
+    setBanner(ruleCheckOutput, 'Checking Firestore rules...', 'loading');
+
+    try {
+      const result = await runNonAdminRuleCheck();
+      const bothRefused = result.writeRefused && result.enquiriesRefused;
+      ruleCheckOutput.className = `status-box ${bothRefused ? 'status-success' : 'status-error'}`;
+      ruleCheckOutput.replaceChildren();
+
+      const summary = document.createElement('p');
+      summary.style.fontWeight = '600';
+      summary.style.marginBottom = '0.25rem';
+      summary.textContent = bothRefused
+        ? 'Security rules passed: non-admin access was refused.'
+        : 'Warning: at least one action was not refused by permission-denied.';
+
+      const list = document.createElement('ul');
+      list.className = 'rule-check-results';
+      const item1 = document.createElement('li');
+      item1.textContent = `Create/edit listing: ${result.writeDetail}`;
+      const item2 = document.createElement('li');
+      item2.textContent = `Read enquiries: ${result.enquiriesDetail}`;
+      list.append(item1, item2);
+
+      ruleCheckOutput.append(summary, list);
+    } catch (error: unknown) {
+      setBanner(ruleCheckOutput, getErrorMessage(error, 'Could not run rule check.'), 'error');
+    } finally {
+      ruleCheckBtn.disabled = false;
+    }
+  });
+
+  if (!isFirebaseConfigured()) {
+    setBanner(
+      authStatusEl,
+      'Firebase is not configured yet. Copy .env.example to .env and add your web app values to use the admin portal.',
+      'error',
+    );
+  } else {
+    try {
+      const auth = getFirebaseAuth();
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          showSignedOutView();
+          return;
+        }
+        try {
+          const isAdmin = await checkIsAdmin(user.uid);
+          if (!isAdmin) {
+            showNonAdminView(user.email ?? user.uid);
+            return;
+          }
+          showAdminView(user.email ?? user.uid);
+          await loadAdminData();
+        } catch (error: unknown) {
+          showSignedOutView();
+          setBanner(
+            loginFeedback,
+            getErrorMessage(error, 'Could not verify admin permissions. Please try again.'),
+            'error',
+          );
+        }
+      });
+    } catch (error: unknown) {
+      setBanner(
+        authStatusEl,
+        getErrorMessage(error, 'Could not initialise authentication.'),
+        'error',
+      );
+    }
+  }
+</script>

@@ -1,5 +1,4 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -13,7 +12,6 @@ const firebaseConfig = {
 
 let cachedApp: FirebaseApp | null = null;
 let cachedDb: Firestore | null = null;
-let cachedAuth: Auth | null = null;
 
 export function isFirebaseConfigured(): boolean {
   return Boolean(
@@ -24,7 +22,7 @@ export function isFirebaseConfigured(): boolean {
   );
 }
 
-function getFirebaseApp(): FirebaseApp {
+export function getFirebaseApp(): FirebaseApp {
   if (!isFirebaseConfigured()) {
     throw new Error(
       'Firebase is not configured. Copy .env.example to .env and fill in your web app config.',
@@ -46,11 +44,4 @@ export function getFirebaseDb(): Firestore {
     cachedDb = getFirestore(getFirebaseApp());
   }
   return cachedDb;
-}
-
-export function getFirebaseAuth(): Auth {
-  if (!cachedAuth) {
-    cachedAuth = getAuth(getFirebaseApp());
-  }
-  return cachedAuth;
 }
