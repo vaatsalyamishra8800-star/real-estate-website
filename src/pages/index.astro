@@ -7,13 +7,24 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   description="Search sample apartments, villas, independent houses, studios, and plots for sale or rent across Bengaluru, Pune, and Hyderabad."
 >
   <section class="home-hero fade-up" aria-labelledby="hero-heading">
-    <div class="hero-copy">
-      <p class="eyebrow">Sample Property Agency</p>
-      <h1 id="hero-heading">Find a home across Bengaluru, Pune, and Hyderabad.</h1>
-      <p class="hero-lead">
-        Explore sample homes for sale and rent, compare neighbourhoods, and send an enquiry right
-        from any property page. Listings are served live from Firestore.
-      </p>
+    <div class="hero-top">
+      <div class="hero-copy">
+        <p class="eyebrow">Sample Property Agency</p>
+        <h1 id="hero-heading">Find a home across Bengaluru, Pune, and Hyderabad.</h1>
+        <p class="hero-lead">
+          Explore sample homes for sale and rent, compare neighbourhoods, and send an enquiry right
+          from any property page. Listings are served live from Firestore.
+        </p>
+      </div>
+      <div class="hero-visual">
+        <img
+          src="/images/villa-exterior.svg"
+          alt="Illustrated modern villa with landscaped garden"
+          width="800"
+          height="500"
+          fetchpriority="high"
+        />
+      </div>
     </div>
 
     <form class="card hero-search" action="/properties" method="get" aria-label="Search properties">

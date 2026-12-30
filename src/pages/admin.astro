@@ -140,7 +140,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <div class="admin-form-grid">
             <div class="field field-full">
               <label for="prop-title">Title</label>
-              <input id="prop-title" type="text" required placeholder="e.g. Sunlit 3 BHK Apartment in Indiranagar" />
+              <input id="prop-title" type="text" required aria-describedby="prop-title-error" placeholder="e.g. Sunlit 3 BHK Apartment in Indiranagar" />
               <span id="prop-title-error" class="field-error"></span>
             </div>
 
@@ -165,37 +165,37 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
             <div class="field">
               <label for="prop-price">Price (Rs)</label>
-              <input id="prop-price" type="number" min="1" step="1" required placeholder="e.g. 8500000" />
+              <input id="prop-price" type="number" min="1" step="1" required aria-describedby="prop-price-error" placeholder="e.g. 8500000" />
               <span id="prop-price-error" class="field-error"></span>
             </div>
 
             <div class="field">
               <label for="prop-city">City</label>
-              <input id="prop-city" type="text" required placeholder="e.g. Bengaluru" />
+              <input id="prop-city" type="text" required aria-describedby="prop-city-error" placeholder="e.g. Bengaluru" />
               <span id="prop-city-error" class="field-error"></span>
             </div>
 
             <div class="field">
               <label for="prop-area">Area / Locality</label>
-              <input id="prop-area" type="text" required placeholder="e.g. Indiranagar" />
+              <input id="prop-area" type="text" required aria-describedby="prop-area-error" placeholder="e.g. Indiranagar" />
               <span id="prop-area-error" class="field-error"></span>
             </div>
 
             <div class="field">
               <label for="prop-size">Size (sq ft)</label>
-              <input id="prop-size" type="number" min="1" step="1" required placeholder="e.g. 1450" />
+              <input id="prop-size" type="number" min="1" step="1" required aria-describedby="prop-size-error" placeholder="e.g. 1450" />
               <span id="prop-size-error" class="field-error"></span>
             </div>
 
             <div class="field">
               <label for="prop-bedrooms">Bedrooms</label>
-              <input id="prop-bedrooms" type="number" min="0" max="20" step="1" value="2" />
+              <input id="prop-bedrooms" type="number" min="0" max="20" step="1" value="2" aria-describedby="prop-bedrooms-error" />
               <span id="prop-bedrooms-error" class="field-error"></span>
             </div>
 
             <div class="field">
               <label for="prop-bathrooms">Bathrooms</label>
-              <input id="prop-bathrooms" type="number" min="0" max="20" step="1" value="2" />
+              <input id="prop-bathrooms" type="number" min="0" max="20" step="1" value="2" aria-describedby="prop-bathrooms-error" />
               <span id="prop-bathrooms-error" class="field-error"></span>
             </div>
 
@@ -214,9 +214,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               <textarea
                 id="prop-images"
                 rows="3"
+                aria-describedby="prop-images-hint prop-images-error"
                 placeholder="/images/apartment-living.svg"
               >/images/property-placeholder.svg</textarea>
-              <span class="field-hint">Use local project paths starting with /images/ (no Firebase Storage).</span>
+              <span id="prop-images-hint" class="field-hint">Use local project paths starting with /images/ (no Firebase Storage).</span>
               <span id="prop-images-error" class="field-error"></span>
             </div>
 
@@ -226,6 +227,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 id="prop-description"
                 rows="4"
                 required
+                aria-describedby="prop-description-error"
                 placeholder="Describe the layout, natural light, and nearby landmarks."
               ></textarea>
               <span id="prop-description-error" class="field-error"></span>

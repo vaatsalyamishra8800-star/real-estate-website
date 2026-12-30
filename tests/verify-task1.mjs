@@ -213,3 +213,15 @@ test('source files avoid explicit any and never use Firebase Storage', () => {
     assert.doesNotMatch(content, /firebase\/storage/, `${rel}: must not use Firebase Storage`);
   }
 });
+
+test('wrangler config, robots.txt, and clean repository files are ready', () => {
+  const wrangler = readText('wrangler.jsonc');
+  assert.match(wrangler, /"directory":\s*"\.\/dist"/);
+  assert.match(wrangler, /"not_found_handling":\s*"404-page"/);
+  assert.ok(fs.existsSync(path.join(rootDir, 'dist', 'robots.txt')), 'dist/robots.txt must exist');
+  assert.ok(fs.existsSync(path.join(rootDir, '.env.example')), '.env.example must exist');
+  const envExample = readText('.env.example');
+  for (const line of envExample.trim().split(/\r?\n/)) {
+    assert.match(line, /^PUBLIC_FIREBASE_[A-Z_]+=$/, `Expected empty value in .env.example: ${line}`);
+  }
+});
