@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Kaveri Nest Realty | Sample Homes for Sale & Rent"
+  description="Browse sample residential properties for sale and rent across Bengaluru, Pune, and Hyderabad with Kaveri Nest Realty."
+>
+  <section class="starter-hero">
+    <p class="eyebrow">Sample Real Estate Portal</p>
+    <h1>Find a home across Bengaluru, Pune, and Hyderabad.</h1>
+    <p>
+      Kaveri Nest Realty is a sample property agency website powered by Astro and Firebase
+      Firestore. Browse published listings, combine filters, and send an enquiry directly from any
+      property page.
+    </p>
+    <div class="actions-row">
+      <a class="btn btn-primary" href="/properties">Browse properties</a>
+      <a class="btn btn-secondary" href="/properties?purpose=sale">Homes for sale</a>
+      <a class="btn btn-secondary" href="/properties?purpose=rent">Homes for rent</a>
+    </div>
+  </section>
+</BaseLayout>

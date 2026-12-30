@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Placeholder property illustration">
+  <rect width="800" height="500" fill="#e8eee9" />
+  <rect x="0" y="385" width="800" height="115" fill="#d3ddd5" />
+  <polygon points="180,220 400,105 620,220" fill="#1a4731" />
+  <rect x="220" y="215" width="360" height="185" fill="#faf9f6" stroke="#1a4731" stroke-width="6" />
+  <rect x="360" y="295" width="80" height="105" fill="#b45309" />
+  <rect x="260" y="255" width="68" height="62" fill="#d3ddd5" stroke="#1a4731" stroke-width="4" />
+  <rect x="472" y="255" width="68" height="62" fill="#d3ddd5" stroke="#1a4731" stroke-width="4" />
+  <circle cx="115" cy="120" r="38" fill="#f3dfc1" />
+  <text x="400" y="452" text-anchor="middle" font-family="system-ui, sans-serif" font-size="22" fill="#1f2421">
+    Sample Property Image
+  </text>
+</svg>

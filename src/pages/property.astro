@@ -1,0 +1,544 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Property Details | Kaveri Nest Realty"
+  description="View full details, photos, amenities, location, and send an enquiry for a sample listing."
+>
+  <a class="breadcrumb" href="/properties">&larr; Back to all properties</a>
+
+  <div id="detail-status" class="status-box status-loading" role="status" aria-live="polite">
+    <p>Loading property details...</p>
+  </div>
+
+  <div id="detail-content" class="detail-layout" hidden>
+    <div class="detail-main">
+      <section aria-label="Property gallery">
+        <div class="gallery-main">
+          <img id="gallery-active-img" src="/images/property-placeholder.svg" alt="" />
+        </div>
+        <div id="gallery-controls" class="gallery-controls" hidden>
+          <button id="gallery-prev" class="btn btn-secondary" type="button">Previous</button>
+          <span id="gallery-counter" class="gallery-counter">1 / 1</span>
+          <button id="gallery-next" class="btn btn-secondary" type="button">Next</button>
+        </div>
+        <div id="gallery-thumbs" class="gallery-thumbs" aria-label="Select property photo"></div>
+      </section>
+
+      <section class="card detail-section">
+        <div id="detail-badges" class="actions-row" style="margin-top: 0; margin-bottom: 0.5rem;"></div>
+        <h1 id="detail-title">Property title</h1>
+        <p id="detail-location" class="property-location"></p>
+        <p id="detail-price" class="detail-price"></p>
+        <p id="detail-description"></p>
+      </section>
+
+      <section class="card detail-section" aria-labelledby="facts-heading">
+        <h2 id="facts-heading">Key facts</h2>
+        <dl id="detail-facts" class="facts-grid"></dl>
+      </section>
+
+      <section class="card detail-section" aria-labelledby="amenities-heading">
+        <h2 id="amenities-heading">Amenities</h2>
+        <ul id="detail-amenities" class="amenities-list"></ul>
+        <p id="detail-no-amenities" class="field-hint" hidden>No specific amenities listed.</p>
+      </section>
+
+      <section class="card detail-section" aria-labelledby="location-heading">
+        <h2 id="location-heading">Location</h2>
+        <p id="detail-location-summary"></p>
+        <p class="field-hint">
+          Exact street addresses are not shown in sample listings. Contact the agency for a viewing.
+        </p>
+      </section>
+    </div>
+
+    <aside class="card enquiry-panel" aria-labelledby="enquiry-heading">
+      <h2 id="enquiry-heading">Send an enquiry</h2>
+      <p id="enquiry-ref" class="enquiry-ref"></p>
+
+      <div id="enquiry-feedback" class="status-box" role="status" aria-live="polite" hidden></div>
+
+      <form id="enquiry-form" class="enquiry-form" novalidate>
+        <div class="field">
+          <label for="enquiry-name">Full name</label>
+          <input
+            id="enquiry-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            aria-describedby="enquiry-name-error"
+          />
+          <span id="enquiry-name-error" class="field-error"></span>
+        </div>
+
+        <div class="field">
+          <label for="enquiry-phone">Phone number</label>
+          <input
+            id="enquiry-phone"
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            required
+            placeholder="e.g. +91 98765 43210"
+            aria-describedby="enquiry-phone-error"
+          />
+          <span id="enquiry-phone-error" class="field-error"></span>
+        </div>
+
+        <div class="field">
+          <label for="enquiry-email">Email address</label>
+          <input
+            id="enquiry-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="you@example.com"
+            aria-describedby="enquiry-email-error"
+          />
+          <span id="enquiry-email-error" class="field-error"></span>
+        </div>
+
+        <div class="field">
+          <label for="enquiry-message">Message</label>
+          <textarea
+            id="enquiry-message"
+            name="message"
+            required
+            placeholder="Ask about availability, viewing slots, or details."
+            aria-describedby="enquiry-message-error"
+          ></textarea>
+          <span id="enquiry-message-error" class="field-error"></span>
+        </div>
+
+        <button id="enquiry-submit" class="btn btn-primary" type="submit">Send enquiry</button>
+      </form>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  import {
+    formatDate,
+    formatIndianPrice,
+    formatSize,
+    getErrorMessage,
+    getSafeImagePath,
+    isValidEmail,
+    isValidPhone,
+  } from '../lib/format';
+  import { fetchPublishedPropertyById, submitEnquiry } from '../lib/properties';
+  import { PROPERTY_TYPE_LABELS, type Property } from '../types/property';
+
+  const statusEl = document.querySelector<HTMLDivElement>('#detail-status');
+  const contentEl = document.querySelector<HTMLDivElement>('#detail-content');
+  const activeImg = document.querySelector<HTMLImageElement>('#gallery-active-img');
+  const galleryControls = document.querySelector<HTMLDivElement>('#gallery-controls');
+  const prevBtn = document.querySelector<HTMLButtonElement>('#gallery-prev');
+  const nextBtn = document.querySelector<HTMLButtonElement>('#gallery-next');
+  const counterEl = document.querySelector<HTMLSpanElement>('#gallery-counter');
+  const thumbsEl = document.querySelector<HTMLDivElement>('#gallery-thumbs');
+  const badgesEl = document.querySelector<HTMLDivElement>('#detail-badges');
+  const titleEl = document.querySelector<HTMLHeadingElement>('#detail-title');
+  const locationEl = document.querySelector<HTMLParagraphElement>('#detail-location');
+  const priceEl = document.querySelector<HTMLParagraphElement>('#detail-price');
+  const descriptionEl = document.querySelector<HTMLParagraphElement>('#detail-description');
+  const factsEl = document.querySelector<HTMLDListElement>('#detail-facts');
+  const amenitiesEl = document.querySelector<HTMLUListElement>('#detail-amenities');
+  const noAmenitiesEl = document.querySelector<HTMLParagraphElement>('#detail-no-amenities');
+  const locationSummaryEl = document.querySelector<HTMLParagraphElement>('#detail-location-summary');
+  const enquiryRefEl = document.querySelector<HTMLParagraphElement>('#enquiry-ref');
+  const enquiryForm = document.querySelector<HTMLFormElement>('#enquiry-form');
+  const feedbackEl = document.querySelector<HTMLDivElement>('#enquiry-feedback');
+  const submitBtn = document.querySelector<HTMLButtonElement>('#enquiry-submit');
+  const nameInput = document.querySelector<HTMLInputElement>('#enquiry-name');
+  const phoneInput = document.querySelector<HTMLInputElement>('#enquiry-phone');
+  const emailInput = document.querySelector<HTMLInputElement>('#enquiry-email');
+  const messageInput = document.querySelector<HTMLTextAreaElement>('#enquiry-message');
+  const nameError = document.querySelector<HTMLSpanElement>('#enquiry-name-error');
+  const phoneError = document.querySelector<HTMLSpanElement>('#enquiry-phone-error');
+  const emailError = document.querySelector<HTMLSpanElement>('#enquiry-email-error');
+  const messageError = document.querySelector<HTMLSpanElement>('#enquiry-message-error');
+
+  let galleryImages: string[] = [];
+  let galleryTitle = '';
+  let activeImageIndex = 0;
+  let activePropertyId = '';
+
+  function showStatus(heading: string, message: string, isError: boolean, showRetry = false): void {
+    if (!statusEl || !contentEl) {
+      return;
+    }
+    contentEl.hidden = true;
+    statusEl.hidden = false;
+    statusEl.className = isError ? 'status-box status-error' : 'status-box';
+    statusEl.replaceChildren();
+
+    const title = document.createElement('h1');
+    title.style.fontSize = '1.5rem';
+    title.textContent = heading;
+
+    const text = document.createElement('p');
+    text.textContent = message;
+
+    const actions = document.createElement('div');
+    actions.className = 'actions-row';
+
+    if (showRetry) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn btn-secondary';
+      retryBtn.textContent = 'Try again';
+      retryBtn.addEventListener('click', () => {
+        void loadProperty();
+      });
+      actions.appendChild(retryBtn);
+    }
+
+    const browseLink = document.createElement('a');
+    browseLink.href = '/properties';
+    browseLink.className = 'btn btn-primary';
+    browseLink.textContent = 'Browse all properties';
+    actions.appendChild(browseLink);
+
+    statusEl.append(title, text, actions);
+  }
+
+  function updateGalleryView(): void {
+    if (!activeImg || !counterEl || !thumbsEl) {
+      return;
+    }
+    const imagePath = getSafeImagePath(galleryImages[activeImageIndex]);
+    activeImg.src = imagePath;
+    activeImg.alt = `${galleryTitle} - photo ${activeImageIndex + 1} of ${galleryImages.length}`;
+    counterEl.textContent = `${activeImageIndex + 1} / ${galleryImages.length}`;
+
+    const buttons = thumbsEl.querySelectorAll<HTMLButtonElement>('.thumb-btn');
+    buttons.forEach((btn, index) => {
+      if (index === activeImageIndex) {
+        btn.setAttribute('aria-current', 'true');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function renderGallery(property: Property): void {
+    if (!activeImg || !galleryControls || !thumbsEl) {
+      return;
+    }
+
+    const safeList =
+      property.images.length > 0 ? property.images : ['/images/property-placeholder.svg'];
+    galleryImages = safeList.map((item) => getSafeImagePath(item));
+    galleryTitle = property.title;
+    activeImageIndex = 0;
+
+    activeImg.addEventListener('error', () => {
+      activeImg.src = '/images/property-placeholder.svg';
+    });
+
+    thumbsEl.replaceChildren();
+    const hasMultiple = galleryImages.length > 1;
+    galleryControls.hidden = !hasMultiple;
+
+    if (hasMultiple) {
+      galleryImages.forEach((src, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'thumb-btn';
+        btn.setAttribute('aria-label', `View photo ${index + 1}`);
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = '';
+        img.addEventListener('error', () => {
+          img.src = '/images/property-placeholder.svg';
+        });
+        btn.appendChild(img);
+        btn.addEventListener('click', () => {
+          activeImageIndex = index;
+          updateGalleryView();
+        });
+        thumbsEl.appendChild(btn);
+      });
+    }
+
+    updateGalleryView();
+  }
+
+  function addFact(label: string, value: string): void {
+    if (!factsEl) {
+      return;
+    }
+    const wrapper = document.createElement('div');
+    wrapper.className = 'fact-item';
+
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.textContent = value;
+
+    wrapper.append(dt, dd);
+    factsEl.appendChild(wrapper);
+  }
+
+  function renderProperty(property: Property): void {
+    if (
+      !statusEl ||
+      !contentEl ||
+      !badgesEl ||
+      !titleEl ||
+      !locationEl ||
+      !priceEl ||
+      !descriptionEl ||
+      !factsEl ||
+      !amenitiesEl ||
+      !noAmenitiesEl ||
+      !locationSummaryEl ||
+      !enquiryRefEl
+    ) {
+      return;
+    }
+
+    activePropertyId = property.id;
+    document.title = `${property.title} | Kaveri Nest Realty`;
+
+    renderGallery(property);
+
+    badgesEl.replaceChildren();
+    const purposeBadge = document.createElement('span');
+    purposeBadge.className = `badge ${property.purpose === 'sale' ? 'badge-sale' : 'badge-rent'}`;
+    purposeBadge.textContent = property.purpose === 'sale' ? 'For Sale' : 'For Rent';
+    badgesEl.appendChild(purposeBadge);
+
+    if (property.featured) {
+      const featuredBadge = document.createElement('span');
+      featuredBadge.className = 'badge badge-featured';
+      featuredBadge.textContent = 'Featured';
+      badgesEl.appendChild(featuredBadge);
+    }
+
+    titleEl.textContent = property.title;
+    locationEl.textContent = `${property.area}, ${property.city}`;
+    priceEl.textContent = formatIndianPrice(property.price, property.purpose);
+    descriptionEl.textContent = property.description;
+
+    factsEl.replaceChildren();
+    addFact('Purpose', property.purpose === 'sale' ? 'Sale' : 'Rent');
+    addFact('Type', PROPERTY_TYPE_LABELS[property.type]);
+    addFact('Area size', formatSize(property.sizeSqft));
+    addFact('Bedrooms', property.type === 'plot' ? 'Not applicable' : String(property.bedrooms));
+    addFact('Bathrooms', property.type === 'plot' ? 'Not applicable' : String(property.bathrooms));
+    addFact('Listed on', formatDate(property.createdAt));
+
+    amenitiesEl.replaceChildren();
+    if (property.amenities.length > 0) {
+      noAmenitiesEl.hidden = true;
+      for (const amenity of property.amenities) {
+        const li = document.createElement('li');
+        li.textContent = amenity;
+        amenitiesEl.appendChild(li);
+      }
+    } else {
+      noAmenitiesEl.hidden = false;
+    }
+
+    locationSummaryEl.textContent = `Located in ${property.area}, ${property.city}.`;
+    enquiryRefEl.textContent = `Enquiry for property ID: ${property.id}`;
+
+    statusEl.hidden = true;
+    contentEl.hidden = false;
+  }
+
+  function setFieldError(
+    input: HTMLInputElement | HTMLTextAreaElement | null,
+    errorEl: HTMLSpanElement | null,
+    message: string,
+  ): void {
+    if (!input || !errorEl) {
+      return;
+    }
+    errorEl.textContent = message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function showEnquiryFeedback(message: string, kind: 'success' | 'error'): void {
+    if (!feedbackEl) {
+      return;
+    }
+    feedbackEl.hidden = false;
+    feedbackEl.className = `status-box ${kind === 'success' ? 'status-success' : 'status-error'}`;
+    feedbackEl.replaceChildren();
+    const paragraph = document.createElement('p');
+    paragraph.textContent = message;
+    feedbackEl.appendChild(paragraph);
+  }
+
+  function clearEnquiryFeedback(): void {
+    if (!feedbackEl) {
+      return;
+    }
+    feedbackEl.hidden = true;
+    feedbackEl.replaceChildren();
+  }
+
+  function validateEnquiryForm(): boolean {
+    const name = nameInput?.value.trim() ?? '';
+    const phone = phoneInput?.value.trim() ?? '';
+    const email = emailInput?.value.trim() ?? '';
+    const message = messageInput?.value.trim() ?? '';
+
+    let firstInvalid: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+    if (name.length < 2) {
+      setFieldError(nameInput, nameError, 'Please enter your name (at least 2 characters).');
+      firstInvalid = firstInvalid ?? nameInput;
+    } else if (name.length > 100) {
+      setFieldError(nameInput, nameError, 'Name must be 100 characters or fewer.');
+      firstInvalid = firstInvalid ?? nameInput;
+    } else {
+      setFieldError(nameInput, nameError, '');
+    }
+
+    if (!isValidPhone(phone)) {
+      setFieldError(phoneInput, phoneError, 'Please enter a valid phone number (7 to 20 characters).');
+      firstInvalid = firstInvalid ?? phoneInput;
+    } else {
+      setFieldError(phoneInput, phoneError, '');
+    }
+
+    if (!email) {
+      setFieldError(emailInput, emailError, 'Please enter your email address.');
+      firstInvalid = firstInvalid ?? emailInput;
+    } else if (!isValidEmail(email)) {
+      setFieldError(emailInput, emailError, 'Please enter a valid email address.');
+      firstInvalid = firstInvalid ?? emailInput;
+    } else {
+      setFieldError(emailInput, emailError, '');
+    }
+
+    if (message.length < 5) {
+      setFieldError(messageInput, messageError, 'Please write a short message (at least 5 characters).');
+      firstInvalid = firstInvalid ?? messageInput;
+    } else if (message.length > 2000) {
+      setFieldError(messageInput, messageError, 'Message must be 2000 characters or fewer.');
+      firstInvalid = firstInvalid ?? messageInput;
+    } else {
+      setFieldError(messageInput, messageError, '');
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  prevBtn?.addEventListener('click', () => {
+    if (galleryImages.length <= 1) {
+      return;
+    }
+    activeImageIndex = (activeImageIndex - 1 + galleryImages.length) % galleryImages.length;
+    updateGalleryView();
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    if (galleryImages.length <= 1) {
+      return;
+    }
+    activeImageIndex = (activeImageIndex + 1) % galleryImages.length;
+    updateGalleryView();
+  });
+
+  enquiryForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    clearEnquiryFeedback();
+
+    if (!validateEnquiryForm() || !activePropertyId) {
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending enquiry...';
+    }
+
+    try {
+      await submitEnquiry({
+        name: nameInput?.value ?? '',
+        phone: phoneInput?.value ?? '',
+        email: emailInput?.value ?? '',
+        message: messageInput?.value ?? '',
+        propertyId: activePropertyId,
+      });
+      enquiryForm.reset();
+      showEnquiryFeedback(
+        'Thank you. Your enquiry has been sent and saved for the team to review.',
+        'success',
+      );
+    } catch (error: unknown) {
+      showEnquiryFeedback(
+        getErrorMessage(error, 'Could not send your enquiry right now. Please try again.'),
+        'error',
+      );
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send enquiry';
+      }
+    }
+  });
+
+  async function loadProperty(): Promise<void> {
+    const params = new URLSearchParams(window.location.search);
+    const id = (params.get('id') ?? '').trim();
+
+    if (!id) {
+      showStatus(
+        'No property selected',
+        'Please open a listing from the properties page to view its full details.',
+        false,
+      );
+      return;
+    }
+
+    if (statusEl && contentEl) {
+      contentEl.hidden = true;
+      statusEl.hidden = false;
+      statusEl.className = 'status-box status-loading';
+      statusEl.replaceChildren();
+      const loadingText = document.createElement('p');
+      loadingText.textContent = 'Loading property details...';
+      statusEl.appendChild(loadingText);
+    }
+
+    try {
+      const property = await fetchPublishedPropertyById(id);
+      if (!property) {
+        showStatus(
+          'Property not found',
+          `We could not find a published listing with ID "${id}". It may have been removed or unpublished.`,
+          false,
+        );
+        return;
+      }
+      renderProperty(property);
+    } catch (error: unknown) {
+      showStatus(
+        'Unable to load property',
+        getErrorMessage(error, 'Something went wrong while loading this listing. Please try again.'),
+        true,
+        true,
+      );
+    }
+  }
+
+  void loadProperty();
+</script>

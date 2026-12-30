@@ -1,0 +1,26 @@
+# Build output and Astro generated types
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Cloudflare Wrangler local state
+.wrangler/
+
+# Firebase emulator and debug logs
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+npm-debug.log*
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

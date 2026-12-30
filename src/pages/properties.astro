@@ -1,0 +1,509 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Properties | Kaveri Nest Realty"
+  description="Filter and sort sample homes for sale and rent by city, property type, price range, and bedrooms."
+>
+  <div class="page-header">
+    <p class="eyebrow">Live Listings</p>
+    <h1>Properties</h1>
+    <p class="page-subtitle">
+      Combine filters to narrow down published listings. Your selected filters stay in the page URL
+      so you can bookmark or share the results.
+    </p>
+  </div>
+
+  <section class="card filter-panel" aria-label="Filter properties">
+    <form id="filter-form" class="filter-form" novalidate>
+      <div class="filter-grid">
+        <div class="field">
+          <label for="filter-purpose">Purpose</label>
+          <select id="filter-purpose" name="purpose">
+            <option value="">Sale or Rent</option>
+            <option value="sale">Buy (Sale)</option>
+            <option value="rent">Rent</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-city">City</label>
+          <select id="filter-city" name="city">
+            <option value="">All cities</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-type">Property type</label>
+          <select id="filter-type" name="type">
+            <option value="">All types</option>
+            <option value="apartment">Apartment</option>
+            <option value="villa">Villa</option>
+            <option value="house">Independent House</option>
+            <option value="plot">Plot</option>
+            <option value="studio">Studio</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-bedrooms">Bedrooms</label>
+          <select id="filter-bedrooms" name="bedrooms">
+            <option value="">Any</option>
+            <option value="1">1+ BHK</option>
+            <option value="2">2+ BHK</option>
+            <option value="3">3+ BHK</option>
+            <option value="4">4+ BHK</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-min-price">Min price (Rs)</label>
+          <input
+            id="filter-min-price"
+            name="minPrice"
+            type="number"
+            min="0"
+            step="1000"
+            inputmode="numeric"
+            placeholder="e.g. 25000"
+          />
+        </div>
+
+        <div class="field">
+          <label for="filter-max-price">Max price (Rs)</label>
+          <input
+            id="filter-max-price"
+            name="maxPrice"
+            type="number"
+            min="0"
+            step="1000"
+            inputmode="numeric"
+            placeholder="e.g. 10000000"
+          />
+        </div>
+
+        <div class="field">
+          <label for="filter-sort">Sort by</label>
+          <select id="filter-sort" name="sort">
+            <option value="newest">Newest first</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="size-desc">Largest area first</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <p id="results-summary" class="results-summary" aria-live="polite">Loading listings...</p>
+        <button id="clear-filters-btn" class="btn btn-secondary" type="button">
+          Clear filters
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <div id="properties-status" class="status-box status-loading" role="status" aria-live="polite">
+    <p>Loading published properties from Firestore...</p>
+  </div>
+
+  <div id="properties-grid" class="property-grid" hidden></div>
+</BaseLayout>
+
+<script>
+  import { formatIndianPrice, formatSize, getErrorMessage, getSafeImagePath } from '../lib/format';
+  import { fetchPublishedProperties, filterAndSortProperties } from '../lib/properties';
+  import {
+    PROPERTY_TYPE_LABELS,
+    isSortOption,
+    type Property,
+    type PropertyFilters,
+    type SortOption,
+  } from '../types/property';
+
+  const form = document.querySelector<HTMLFormElement>('#filter-form');
+  const purposeSelect = document.querySelector<HTMLSelectElement>('#filter-purpose');
+  const citySelect = document.querySelector<HTMLSelectElement>('#filter-city');
+  const typeSelect = document.querySelector<HTMLSelectElement>('#filter-type');
+  const bedroomsSelect = document.querySelector<HTMLSelectElement>('#filter-bedrooms');
+  const minPriceInput = document.querySelector<HTMLInputElement>('#filter-min-price');
+  const maxPriceInput = document.querySelector<HTMLInputElement>('#filter-max-price');
+  const sortSelect = document.querySelector<HTMLSelectElement>('#filter-sort');
+  const clearBtn = document.querySelector<HTMLButtonElement>('#clear-filters-btn');
+  const summaryEl = document.querySelector<HTMLParagraphElement>('#results-summary');
+  const statusEl = document.querySelector<HTMLDivElement>('#properties-status');
+  const gridEl = document.querySelector<HTMLDivElement>('#properties-grid');
+
+  let allProperties: Property[] = [];
+  let hasLoaded = false;
+
+  function parseOptionalNumber(raw: string | null): number | null {
+    if (!raw || !raw.trim()) {
+      return null;
+    }
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return null;
+    }
+    return parsed;
+  }
+
+  function readFiltersFromUrl(): PropertyFilters {
+    const params = new URLSearchParams(window.location.search);
+    const purposeParam = params.get('purpose') ?? '';
+    const cityParam = params.get('city') ?? '';
+    const typeParam = params.get('type') ?? '';
+    const sortParam = params.get('sort') ?? 'newest';
+    const sort: SortOption = isSortOption(sortParam) ? sortParam : 'newest';
+
+    return {
+      purpose: purposeParam === 'sale' || purposeParam === 'rent' ? purposeParam : '',
+      city: cityParam,
+      type: typeParam,
+      minPrice: parseOptionalNumber(params.get('minPrice')),
+      maxPrice: parseOptionalNumber(params.get('maxPrice')),
+      bedrooms: parseOptionalNumber(params.get('bedrooms')),
+      sort,
+    };
+  }
+
+  function ensureCityOption(city: string): void {
+    if (!citySelect || !city.trim()) {
+      return;
+    }
+    const exists = Array.from(citySelect.options).some(
+      (opt) => opt.value.toLowerCase() === city.trim().toLowerCase(),
+    );
+    if (!exists) {
+      const opt = document.createElement('option');
+      opt.value = city.trim();
+      opt.textContent = city.trim();
+      citySelect.appendChild(opt);
+    }
+  }
+
+  function applyFiltersToControls(filters: PropertyFilters): void {
+    if (purposeSelect) {
+      purposeSelect.value = filters.purpose;
+    }
+    if (citySelect) {
+      ensureCityOption(filters.city);
+      const matched = Array.from(citySelect.options).find(
+        (opt) => opt.value.toLowerCase() === filters.city.trim().toLowerCase(),
+      );
+      citySelect.value = matched ? matched.value : '';
+    }
+    if (typeSelect) {
+      typeSelect.value = filters.type;
+    }
+    if (bedroomsSelect) {
+      bedroomsSelect.value = filters.bedrooms !== null ? String(filters.bedrooms) : '';
+    }
+    if (minPriceInput) {
+      minPriceInput.value = filters.minPrice !== null ? String(filters.minPrice) : '';
+    }
+    if (maxPriceInput) {
+      maxPriceInput.value = filters.maxPrice !== null ? String(filters.maxPrice) : '';
+    }
+    if (sortSelect) {
+      sortSelect.value = filters.sort;
+    }
+  }
+
+  function readFiltersFromControls(): PropertyFilters {
+    const sortRaw = sortSelect?.value ?? 'newest';
+    const sort: SortOption = isSortOption(sortRaw) ? sortRaw : 'newest';
+
+    return {
+      purpose: purposeSelect?.value ?? '',
+      city: citySelect?.value ?? '',
+      type: typeSelect?.value ?? '',
+      minPrice: parseOptionalNumber(minPriceInput?.value ?? null),
+      maxPrice: parseOptionalNumber(maxPriceInput?.value ?? null),
+      bedrooms: parseOptionalNumber(bedroomsSelect?.value ?? null),
+      sort,
+    };
+  }
+
+  function writeFiltersToUrl(filters: PropertyFilters): void {
+    const params = new URLSearchParams();
+    if (filters.purpose) {
+      params.set('purpose', filters.purpose);
+    }
+    if (filters.city) {
+      params.set('city', filters.city);
+    }
+    if (filters.type) {
+      params.set('type', filters.type);
+    }
+    if (filters.bedrooms !== null) {
+      params.set('bedrooms', String(filters.bedrooms));
+    }
+    if (filters.minPrice !== null) {
+      params.set('minPrice', String(filters.minPrice));
+    }
+    if (filters.maxPrice !== null) {
+      params.set('maxPrice', String(filters.maxPrice));
+    }
+    if (filters.sort !== 'newest') {
+      params.set('sort', filters.sort);
+    }
+
+    const query = params.toString();
+    const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  }
+
+  function populateCityOptions(properties: Property[], selectedCity: string): void {
+    if (!citySelect) {
+      return;
+    }
+    const citySet = new Map<string, string>();
+    for (const property of properties) {
+      const key = property.city.trim().toLowerCase();
+      if (key && !citySet.has(key)) {
+        citySet.set(key, property.city.trim());
+      }
+    }
+    if (selectedCity.trim()) {
+      const selectedKey = selectedCity.trim().toLowerCase();
+      if (!citySet.has(selectedKey)) {
+        citySet.set(selectedKey, selectedCity.trim());
+      }
+    }
+
+    const sortedCities = Array.from(citySet.values()).sort((a, b) => a.localeCompare(b));
+    citySelect.replaceChildren();
+
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = 'All cities';
+    citySelect.appendChild(defaultOpt);
+
+    for (const city of sortedCities) {
+      const opt = document.createElement('option');
+      opt.value = city;
+      opt.textContent = city;
+      citySelect.appendChild(opt);
+    }
+
+    if (selectedCity.trim()) {
+      const matched = Array.from(citySelect.options).find(
+        (opt) => opt.value.toLowerCase() === selectedCity.trim().toLowerCase(),
+      );
+      citySelect.value = matched ? matched.value : '';
+    }
+  }
+
+  function showStatus(message: string, kind: 'loading' | 'error' | 'empty', showRetry = false): void {
+    if (!statusEl || !gridEl) {
+      return;
+    }
+    gridEl.hidden = true;
+    statusEl.hidden = false;
+    statusEl.className = 'status-box';
+    if (kind === 'error') {
+      statusEl.classList.add('status-error');
+    } else if (kind === 'loading') {
+      statusEl.classList.add('status-loading');
+    }
+
+    statusEl.replaceChildren();
+    const paragraph = document.createElement('p');
+    paragraph.textContent = message;
+    statusEl.appendChild(paragraph);
+
+    if (showRetry) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn btn-secondary';
+      retryBtn.textContent = 'Try again';
+      retryBtn.addEventListener('click', () => {
+        void loadListings();
+      });
+      const actions = document.createElement('div');
+      actions.className = 'actions-row';
+      actions.appendChild(retryBtn);
+      statusEl.appendChild(actions);
+    } else if (kind === 'empty') {
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'btn btn-secondary';
+      resetBtn.textContent = 'Clear filters';
+      resetBtn.addEventListener('click', resetFilters);
+      const actions = document.createElement('div');
+      actions.className = 'actions-row';
+      actions.appendChild(resetBtn);
+      statusEl.appendChild(actions);
+    }
+  }
+
+  function buildPropertyCard(property: Property): HTMLElement {
+    const card = document.createElement('article');
+    card.className = 'card property-card';
+
+    const media = document.createElement('div');
+    media.className = 'property-card-media';
+
+    const img = document.createElement('img');
+    img.src = getSafeImagePath(property.images[0]);
+    img.alt = `${property.title} in ${property.area}, ${property.city}`;
+    img.loading = 'lazy';
+    img.addEventListener('error', () => {
+      img.src = '/images/property-placeholder.svg';
+    });
+    media.appendChild(img);
+
+    const badges = document.createElement('div');
+    badges.className = 'property-card-badges';
+
+    const purposeBadge = document.createElement('span');
+    purposeBadge.className = `badge ${property.purpose === 'sale' ? 'badge-sale' : 'badge-rent'}`;
+    purposeBadge.textContent = property.purpose === 'sale' ? 'For Sale' : 'For Rent';
+    badges.appendChild(purposeBadge);
+
+    if (property.featured) {
+      const featuredBadge = document.createElement('span');
+      featuredBadge.className = 'badge badge-featured';
+      featuredBadge.textContent = 'Featured';
+      badges.appendChild(featuredBadge);
+    }
+    media.appendChild(badges);
+
+    const body = document.createElement('div');
+    body.className = 'property-card-body';
+
+    const price = document.createElement('p');
+    price.className = 'property-price';
+    price.textContent = formatIndianPrice(property.price, property.purpose);
+
+    const title = document.createElement('h2');
+    title.className = 'property-title';
+    const link = document.createElement('a');
+    link.href = `/property?id=${encodeURIComponent(property.id)}`;
+    link.textContent = property.title;
+    title.appendChild(link);
+
+    const location = document.createElement('p');
+    location.className = 'property-location';
+    location.textContent = `${property.area}, ${property.city}`;
+
+    const meta = document.createElement('div');
+    meta.className = 'property-meta';
+
+    const typeSpan = document.createElement('span');
+    typeSpan.textContent = PROPERTY_TYPE_LABELS[property.type];
+    meta.appendChild(typeSpan);
+
+    const bedroomSpan = document.createElement('span');
+    bedroomSpan.textContent =
+      property.type === 'plot' ? 'Open plot' : `${property.bedrooms} BHK`;
+    meta.appendChild(bedroomSpan);
+
+    const sizeSpan = document.createElement('span');
+    sizeSpan.textContent = formatSize(property.sizeSqft);
+    meta.appendChild(sizeSpan);
+
+    body.append(price, title, location, meta);
+    card.append(media, body);
+    return card;
+  }
+
+  function renderResults(): void {
+    if (!hasLoaded || !summaryEl || !statusEl || !gridEl) {
+      return;
+    }
+
+    const filters = readFiltersFromControls();
+    writeFiltersToUrl(filters);
+    const matches = filterAndSortProperties(allProperties, filters);
+
+    summaryEl.textContent =
+      matches.length === 1 ? '1 property found' : `${matches.length} properties found`;
+
+    if (allProperties.length === 0) {
+      showStatus(
+        'No published properties are available yet. Add and publish listings in the admin area.',
+        'empty',
+      );
+      return;
+    }
+
+    if (matches.length === 0) {
+      showStatus(
+        'No results match your current filters. Try widening the price range or clearing a filter.',
+        'empty',
+      );
+      return;
+    }
+
+    statusEl.hidden = true;
+    gridEl.hidden = false;
+    gridEl.replaceChildren(...matches.map((item) => buildPropertyCard(item)));
+  }
+
+  function resetFilters(): void {
+    const emptyFilters: PropertyFilters = {
+      purpose: '',
+      city: '',
+      type: '',
+      minPrice: null,
+      maxPrice: null,
+      bedrooms: null,
+      sort: 'newest',
+    };
+    applyFiltersToControls(emptyFilters);
+    writeFiltersToUrl(emptyFilters);
+    renderResults();
+  }
+
+  async function loadListings(): Promise<void> {
+    if (summaryEl) {
+      summaryEl.textContent = 'Loading listings...';
+    }
+    showStatus('Loading published properties from Firestore...', 'loading');
+
+    const urlFilters = readFiltersFromUrl();
+    applyFiltersToControls(urlFilters);
+
+    try {
+      allProperties = await fetchPublishedProperties();
+      hasLoaded = true;
+      populateCityOptions(allProperties, urlFilters.city);
+      renderResults();
+    } catch (error: unknown) {
+      hasLoaded = false;
+      if (summaryEl) {
+        summaryEl.textContent = 'Unable to load listings';
+      }
+      showStatus(
+        getErrorMessage(error, 'Could not load properties right now. Please try again.'),
+        'error',
+        true,
+      );
+    }
+  }
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    renderResults();
+  });
+
+  form?.addEventListener('change', () => {
+    renderResults();
+  });
+
+  minPriceInput?.addEventListener('input', () => {
+    renderResults();
+  });
+
+  maxPriceInput?.addEventListener('input', () => {
+    renderResults();
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    resetFilters();
+  });
+
+  void loadListings();
+</script>
