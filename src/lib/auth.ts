@@ -1,6 +1,6 @@
 import { FirebaseError } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore/lite';
 import { getFirebaseApp, getFirebaseDb } from './firebase';
 
 let cachedAuth: Auth | null = null;

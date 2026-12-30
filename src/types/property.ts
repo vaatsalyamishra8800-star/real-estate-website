@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase/firestore';
+import { Timestamp } from 'firebase/firestore/lite';
 
 export const PROPERTY_PURPOSES = ['sale', 'rent'] as const;
 export type PropertyPurpose = (typeof PROPERTY_PURPOSES)[number];

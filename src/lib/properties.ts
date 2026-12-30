@@ -8,7 +8,7 @@ import {
   query,
   serverTimestamp,
   where,
-} from 'firebase/firestore';
+} from 'firebase/firestore/lite';
 import { getFirebaseDb } from './firebase';
 import { toProperty, type EnquiryInput, type Property } from '../types/property';
 
