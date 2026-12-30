@@ -4,20 +4,203 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout
   title="Kaveri Nest Realty | Sample Homes for Sale & Rent"
-  description="Browse sample residential properties for sale and rent across Bengaluru, Pune, and Hyderabad with Kaveri Nest Realty."
+  description="Search sample apartments, villas, independent houses, studios, and plots for sale or rent across Bengaluru, Pune, and Hyderabad."
 >
-  <section class="starter-hero">
-    <p class="eyebrow">Sample Real Estate Portal</p>
-    <h1>Find a home across Bengaluru, Pune, and Hyderabad.</h1>
-    <p>
-      Kaveri Nest Realty is a sample property agency website powered by Astro and Firebase
-      Firestore. Browse published listings, combine filters, and send an enquiry directly from any
-      property page.
-    </p>
-    <div class="actions-row">
-      <a class="btn btn-primary" href="/properties">Browse properties</a>
-      <a class="btn btn-secondary" href="/properties?purpose=sale">Homes for sale</a>
-      <a class="btn btn-secondary" href="/properties?purpose=rent">Homes for rent</a>
+  <section class="home-hero fade-up" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <p class="eyebrow">Sample Property Agency</p>
+      <h1 id="hero-heading">Find a home across Bengaluru, Pune, and Hyderabad.</h1>
+      <p class="hero-lead">
+        Explore sample homes for sale and rent, compare neighbourhoods, and send an enquiry right
+        from any property page. Listings are served live from Firestore.
+      </p>
+    </div>
+
+    <form class="card hero-search" action="/properties" method="get" aria-label="Search properties">
+      <div class="hero-search-grid">
+        <div class="field">
+          <label for="home-purpose">Buy or rent</label>
+          <select id="home-purpose" name="purpose">
+            <option value="">Any purpose</option>
+            <option value="sale">Buy (Sale)</option>
+            <option value="rent">Rent</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="home-city">City</label>
+          <select id="home-city" name="city">
+            <option value="">All cities</option>
+            <option value="Bengaluru">Bengaluru</option>
+            <option value="Pune">Pune</option>
+            <option value="Hyderabad">Hyderabad</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="home-type">Property type</label>
+          <select id="home-type" name="type">
+            <option value="">All types</option>
+            <option value="apartment">Apartment</option>
+            <option value="villa">Villa</option>
+            <option value="house">Independent House</option>
+            <option value="plot">Plot</option>
+            <option value="studio">Studio</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="home-bedrooms">Bedrooms</label>
+          <select id="home-bedrooms" name="bedrooms">
+            <option value="">Any</option>
+            <option value="1">1+ BHK</option>
+            <option value="2">2+ BHK</option>
+            <option value="3">3+ BHK</option>
+            <option value="4">4+ BHK</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="hero-search-actions">
+        <button class="btn btn-primary" type="submit">Search properties</button>
+        <a class="btn btn-secondary" href="/properties">Browse all listings</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="home-section" aria-labelledby="featured-heading">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Selected Listings</p>
+        <h2 id="featured-heading">Featured properties</h2>
+      </div>
+      <a class="section-link" href="/properties">View all properties &rarr;</a>
+    </div>
+
+    <div id="featured-status" class="status-box status-loading" role="status" aria-live="polite">
+      <p>Loading featured properties...</p>
+    </div>
+
+    <div id="featured-grid" class="property-grid" hidden></div>
+  </section>
+
+  <section class="home-section" aria-labelledby="areas-heading">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Cities We Cover</p>
+        <h2 id="areas-heading">Areas served</h2>
+      </div>
+    </div>
+
+    <div class="areas-grid">
+      <article class="card area-card">
+        <h3>Bengaluru</h3>
+        <p>Indiranagar, Whitefield, Koramangala, and Jayanagar.</p>
+        <a class="btn btn-secondary" href="/properties?city=Bengaluru">Explore Bengaluru</a>
+      </article>
+
+      <article class="card area-card">
+        <h3>Pune</h3>
+        <p>Baner, Kothrud, Wakad, and Hinjewadi.</p>
+        <a class="btn btn-secondary" href="/properties?city=Pune">Explore Pune</a>
+      </article>
+
+      <article class="card area-card">
+        <h3>Hyderabad</h3>
+        <p>Jubilee Hills, Gachibowli, Kondapur, and Kompally.</p>
+        <a class="btn btn-secondary" href="/properties?city=Hyderabad">Explore Hyderabad</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="home-cta" aria-labelledby="cta-heading">
+    <div>
+      <p class="eyebrow">Questions About a Move?</p>
+      <h2 id="cta-heading">Tell us what you are looking for.</h2>
+      <p>
+        Whether you are comparing neighbourhoods or ready to schedule a viewing, send a general
+        enquiry and our sample team view in the admin portal will record it right away.
+      </p>
+    </div>
+    <div class="actions-row" style="margin-top: 0;">
+      <a class="btn btn-primary" href="/contact">Contact us</a>
+      <a class="btn btn-secondary" href="/about">About the agency</a>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import { getErrorMessage } from '../lib/format';
+  import { fetchPublishedProperties } from '../lib/properties';
+  import { buildPropertyCard } from '../lib/propertyCard';
+
+  const statusEl = document.querySelector<HTMLDivElement>('#featured-status');
+  const gridEl = document.querySelector<HTMLDivElement>('#featured-grid');
+
+  function showStatus(message: string, isError: boolean, showRetry = false): void {
+    if (!statusEl || !gridEl) {
+      return;
+    }
+    gridEl.hidden = true;
+    statusEl.hidden = false;
+    statusEl.className = isError ? 'status-box status-error' : 'status-box';
+    statusEl.replaceChildren();
+
+    const p = document.createElement('p');
+    p.textContent = message;
+    statusEl.appendChild(p);
+
+    if (showRetry) {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn btn-secondary';
+      retryBtn.textContent = 'Try again';
+      retryBtn.addEventListener('click', () => {
+        void loadFeatured();
+      });
+      const row = document.createElement('div');
+      row.className = 'actions-row';
+      row.appendChild(retryBtn);
+      statusEl.appendChild(row);
+    }
+  }
+
+  async function loadFeatured(): Promise<void> {
+    if (!statusEl || !gridEl) {
+      return;
+    }
+    statusEl.hidden = false;
+    statusEl.className = 'status-box status-loading';
+    statusEl.replaceChildren();
+    const loading = document.createElement('p');
+    loading.textContent = 'Loading featured properties...';
+    statusEl.appendChild(loading);
+    gridEl.hidden = true;
+
+    try {
+      const properties = await fetchPublishedProperties();
+      const featured = properties.filter((item) => item.featured);
+      const displayList = (featured.length > 0 ? featured : properties).slice(0, 3);
+
+      if (displayList.length === 0) {
+        showStatus(
+          'No featured listings are published yet. Visit the admin page to add sample properties.',
+          false,
+        );
+        return;
+      }
+
+      statusEl.hidden = true;
+      gridEl.hidden = false;
+      gridEl.replaceChildren(...displayList.map((item) => buildPropertyCard(item)));
+    } catch (error: unknown) {
+      showStatus(
+        getErrorMessage(error, 'Could not load featured properties right now. Please try again.'),
+        true,
+        true,
+      );
+    }
+  }
+
+  void loadFeatured();
+</script>

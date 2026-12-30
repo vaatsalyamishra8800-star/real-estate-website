@@ -82,7 +82,7 @@ service cloud.firestore {
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
         && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
         && data.message is string && data.message.size() >= 5 && data.message.size() <= 2000
-        && data.propertyId is string && data.propertyId.size() >= 1 && data.propertyId.size() <= 120
+        && data.propertyId is string && data.propertyId.size() >= 0 && data.propertyId.size() <= 120
         && data.createdAt is timestamp;
     }
 

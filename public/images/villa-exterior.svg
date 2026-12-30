@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Modern villa exterior with garden illustration">
+  <defs>
+    <linearGradient id="skyV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c9dfd5" />
+      <stop offset="100%" stop-color="#f4efe5" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="360" fill="url(#skyV)" />
+  <rect y="360" width="800" height="140" fill="#89a88e" />
+  <path d="M275 500 L355 375 L465 375 L545 500 Z" fill="#e5dfd3" />
+  <circle cx="670" cy="95" r="38" fill="#f7e2b8" />
+  <!-- Trees -->
+  <rect x="92" y="295" width="16" height="80" fill="#5c4632" />
+  <circle cx="100" cy="260" r="56" fill="#2d5a43" />
+  <circle cx="132" cy="285" r="36" fill="#3f7357" />
+  <rect x="688" y="302" width="14" height="72" fill="#5c4632" />
+  <circle cx="695" cy="272" r="48" fill="#1a4731" />
+  <!-- Main villa volumes -->
+  <rect x="195" y="135" width="380" height="125" fill="#faf9f6" stroke="#ded9cf" stroke-width="2" />
+  <rect x="180" y="120" width="410" height="18" fill="#1a4731" />
+  <rect x="165" y="252" width="470" height="128" fill="#f4f1ea" stroke="#ded9cf" stroke-width="2" />
+  <rect x="155" y="244" width="490" height="14" fill="#2d5a43" />
+  <!-- Upper glazing & balcony rail -->
+  <rect x="230" y="155" width="150" height="82" fill="#8eb4a3" stroke="#1a4731" stroke-width="5" />
+  <line x1="305" y1="155" x2="305" y2="237" stroke="#1a4731" stroke-width="4" />
+  <rect x="420" y="155" width="120" height="82" fill="#8eb4a3" stroke="#1a4731" stroke-width="5" />
+  <rect x="215" y="218" width="180" height="6" fill="#5c4632" opacity="0.7" />
+  <!-- Ground floor door & windows -->
+  <rect x="355" y="280" width="84" height="100" fill="#9a3f07" rx="3" />
+  <circle cx="425" cy="332" r="4" fill="#f7e2b8" />
+  <rect x="200" y="280" width="118" height="72" fill="#8eb4a3" stroke="#1a4731" stroke-width="5" />
+  <rect x="478" y="280" width="122" height="72" fill="#8eb4a3" stroke="#1a4731" stroke-width="5" />
+  <!-- Low garden hedges -->
+  <ellipse cx="220" cy="382" rx="58" ry="18" fill="#1a4731" />
+  <ellipse cx="595" cy="382" rx="64" ry="19" fill="#1a4731" />
+</svg>

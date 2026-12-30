@@ -1,0 +1,249 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Contact | Kaveri Nest Realty"
+  description="Send a general property enquiry to Kaveri Nest Realty and view our sample office contact details."
+>
+  <div class="page-header fade-up">
+    <p class="eyebrow">Get In Touch</p>
+    <h1>Contact us</h1>
+    <p class="page-subtitle">
+      Have a general question about buying, renting, or listing a home? Send us a message using the
+      form below.
+    </p>
+  </div>
+
+  <div class="detail-layout">
+    <section class="card enquiry-panel" aria-labelledby="contact-form-heading">
+      <h2 id="contact-form-heading">General enquiry</h2>
+      <p class="field-hint" style="margin-bottom: 1rem;">
+        No specific property ID is required for general questions. Looking for a particular home?
+        You can also enquire directly from that property's page.
+      </p>
+
+      <div id="contact-feedback" class="status-box" role="status" aria-live="polite" hidden></div>
+
+      <form id="contact-form" class="enquiry-form" novalidate>
+        <div class="field">
+          <label for="contact-name">Full name</label>
+          <input
+            id="contact-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            required
+            aria-describedby="contact-name-error"
+          />
+          <span id="contact-name-error" class="field-error"></span>
+        </div>
+
+        <div class="field">
+          <label for="contact-phone">Phone number</label>
+          <input
+            id="contact-phone"
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            required
+            placeholder="e.g. +91 98765 43210"
+            aria-describedby="contact-phone-error"
+          />
+          <span id="contact-phone-error" class="field-error"></span>
+        </div>
+
+        <div class="field">
+          <label for="contact-email">Email address</label>
+          <input
+            id="contact-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="you@example.com"
+            aria-describedby="contact-email-error"
+          />
+          <span id="contact-email-error" class="field-error"></span>
+        </div>
+
+        <div class="field">
+          <label for="contact-message">Message</label>
+          <textarea
+            id="contact-message"
+            name="message"
+            required
+            placeholder="Tell us your preferred city, budget, and timeline."
+            aria-describedby="contact-message-error"
+          ></textarea>
+          <span id="contact-message-error" class="field-error"></span>
+        </div>
+
+        <button id="contact-submit" class="btn btn-primary" type="submit">Send enquiry</button>
+      </form>
+    </section>
+
+    <aside class="card detail-section" aria-labelledby="office-heading">
+      <h2 id="office-heading">Sample contact details</h2>
+      <p class="field-hint">
+        These details are invented placeholders for this training project.
+      </p>
+
+      <dl class="contact-details">
+        <div>
+          <dt>Office address</dt>
+          <dd>42 Sample Cross Road, Indiranagar, Bengaluru 560038</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd><a href="mailto:hello@kaverinest.example">hello@kaverinest.example</a></dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd><a href="tel:+918000001234">+91 80 0000 1234</a></dd>
+        </div>
+        <div>
+          <dt>Office hours</dt>
+          <dd>Monday to Saturday, 9:30 AM to 6:30 PM IST</dd>
+        </div>
+        <div>
+          <dt>Cities served</dt>
+          <dd>Bengaluru, Pune, and Hyderabad</dd>
+        </div>
+      </dl>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getErrorMessage, isValidEmail, isValidPhone } from '../lib/format';
+  import { submitEnquiry } from '../lib/properties';
+
+  const form = document.querySelector<HTMLFormElement>('#contact-form');
+  const feedbackEl = document.querySelector<HTMLDivElement>('#contact-feedback');
+  const submitBtn = document.querySelector<HTMLButtonElement>('#contact-submit');
+  const nameInput = document.querySelector<HTMLInputElement>('#contact-name');
+  const phoneInput = document.querySelector<HTMLInputElement>('#contact-phone');
+  const emailInput = document.querySelector<HTMLInputElement>('#contact-email');
+  const messageInput = document.querySelector<HTMLTextAreaElement>('#contact-message');
+  const nameError = document.querySelector<HTMLSpanElement>('#contact-name-error');
+  const phoneError = document.querySelector<HTMLSpanElement>('#contact-phone-error');
+  const emailError = document.querySelector<HTMLSpanElement>('#contact-email-error');
+  const messageError = document.querySelector<HTMLSpanElement>('#contact-message-error');
+
+  function setFieldError(
+    input: HTMLInputElement | HTMLTextAreaElement | null,
+    errorEl: HTMLSpanElement | null,
+    message: string,
+  ): void {
+    if (!input || !errorEl) {
+      return;
+    }
+    errorEl.textContent = message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function showFeedback(message: string, kind: 'success' | 'error'): void {
+    if (!feedbackEl) {
+      return;
+    }
+    feedbackEl.hidden = false;
+    feedbackEl.className = `status-box ${kind === 'success' ? 'status-success' : 'status-error'}`;
+    feedbackEl.replaceChildren();
+    const p = document.createElement('p');
+    p.textContent = message;
+    feedbackEl.appendChild(p);
+  }
+
+  function validateForm(): boolean {
+    const name = nameInput?.value.trim() ?? '';
+    const phone = phoneInput?.value.trim() ?? '';
+    const email = emailInput?.value.trim() ?? '';
+    const message = messageInput?.value.trim() ?? '';
+
+    let firstInvalid: HTMLInputElement | HTMLTextAreaElement | null = null;
+
+    if (name.length < 2 || name.length > 100) {
+      setFieldError(nameInput, nameError, 'Please enter your name (2 to 100 characters).');
+      firstInvalid = firstInvalid ?? nameInput;
+    } else {
+      setFieldError(nameInput, nameError, '');
+    }
+
+    if (!isValidPhone(phone)) {
+      setFieldError(phoneInput, phoneError, 'Please enter a valid phone number.');
+      firstInvalid = firstInvalid ?? phoneInput;
+    } else {
+      setFieldError(phoneInput, phoneError, '');
+    }
+
+    if (!email) {
+      setFieldError(emailInput, emailError, 'Please enter your email address.');
+      firstInvalid = firstInvalid ?? emailInput;
+    } else if (!isValidEmail(email)) {
+      setFieldError(emailInput, emailError, 'Please enter a valid email address.');
+      firstInvalid = firstInvalid ?? emailInput;
+    } else {
+      setFieldError(emailInput, emailError, '');
+    }
+
+    if (message.length < 5 || message.length > 2000) {
+      setFieldError(messageInput, messageError, 'Please write a message (5 to 2000 characters).');
+      firstInvalid = firstInvalid ?? messageInput;
+    } else {
+      setFieldError(messageInput, messageError, '');
+    }
+
+    if (firstInvalid) {
+      firstInvalid.focus();
+      return false;
+    }
+    return true;
+  }
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (feedbackEl) {
+      feedbackEl.hidden = true;
+      feedbackEl.replaceChildren();
+    }
+
+    if (!validateForm()) {
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending enquiry...';
+    }
+
+    try {
+      await submitEnquiry({
+        name: nameInput?.value ?? '',
+        phone: phoneInput?.value ?? '',
+        email: emailInput?.value ?? '',
+        message: messageInput?.value ?? '',
+        propertyId: '',
+      });
+      form.reset();
+      showFeedback(
+        'Thank you. Your general enquiry has been saved for the team to review.',
+        'success',
+      );
+    } catch (error: unknown) {
+      showFeedback(
+        getErrorMessage(error, 'Could not send your enquiry right now. Please try again.'),
+        'error',
+      );
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send enquiry';
+      }
+    }
+  });
+</script>

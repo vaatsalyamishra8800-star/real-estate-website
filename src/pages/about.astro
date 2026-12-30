@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="About | Kaveri Nest Realty"
+  description="Read the sample story behind Kaveri Nest Realty, our approach to clear property listings, and the cities we cover."
+>
+  <div class="page-header fade-up">
+    <p class="eyebrow">Agency Story</p>
+    <h1>About Kaveri Nest Realty</h1>
+    <p class="page-subtitle">
+      A training project illustrating a simple, transparent property agency workflow for buyers,
+      tenants, and staff.
+    </p>
+  </div>
+
+  <div class="content-stack">
+    <section class="card detail-section">
+      <h2>Our story (sample content)</h2>
+      <p>
+        Kaveri Nest Realty is an invented residential property agency created for this web
+        development internship project. The idea is straightforward: home seekers should be able to
+        check honest listing details, filter by real needs such as budget and bedrooms, and send an
+        enquiry without signing up for an account.
+      </p>
+      <p style="margin-bottom: 0;">
+        For the team behind the site, listings and enquiries live in Firebase Firestore so staff can
+        publish, edit, or unpublish homes from the admin dashboard without changing code or
+        redeploying the website.
+      </p>
+    </section>
+
+    <section aria-labelledby="principles-heading">
+      <h2 id="principles-heading">How we organise listings</h2>
+      <div class="areas-grid">
+        <article class="card area-card">
+          <h3>Clear pricing</h3>
+          <p>
+            Sale prices and monthly rents are displayed in Indian number format (for example, Rs
+            85,00,000) so figures stay easy to scan.
+          </p>
+        </article>
+        <article class="card area-card">
+          <h3>Shareable searches</h3>
+          <p>
+            Every filter on the Properties page updates the URL, making it easy to bookmark or send
+            a shortlist to family members.
+          </p>
+        </article>
+        <article class="card area-card">
+          <h3>Direct enquiries</h3>
+          <p>
+            Enquiries sent from a listing store the property ID automatically, while general
+            questions from the Contact page reach the same admin inbox.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="status-box" aria-label="Sample content notice">
+      <p>
+        <strong>Note:</strong> Because this is a training project, Kaveri Nest Realty does not show
+        invented customer reviews, ratings, or sales statistics. All properties and contact details
+        are sample content.
+      </p>
+      <div class="actions-row">
+        <a class="btn btn-primary" href="/properties">Browse properties</a>
+        <a class="btn btn-secondary" href="/contact">Get in touch</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

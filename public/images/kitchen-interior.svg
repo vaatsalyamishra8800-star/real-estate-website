@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Compact modular kitchen interior illustration">
+  <rect width="800" height="365" fill="#f6f3ec" />
+  <rect y="365" width="800" height="135" fill="#ded7ca" />
+  <!-- Upper cabinets -->
+  <rect x="110" y="65" width="180" height="115" fill="#1a4731" stroke="#faf9f6" stroke-width="4" />
+  <rect x="290" y="65" width="160" height="115" fill="#2d5a43" stroke="#faf9f6" stroke-width="4" />
+  <rect x="520" y="65" width="170" height="115" fill="#1a4731" stroke="#faf9f6" stroke-width="4" />
+  <!-- Backsplash tiles -->
+  <rect x="110" y="180" width="580" height="90" fill="#e6eee9" stroke="#ccd6cf" stroke-width="2" />
+  <line x1="110" y1="210" x2="690" y2="210" stroke="#ccd6cf" stroke-width="2" />
+  <line x1="110" y1="240" x2="690" y2="240" stroke="#ccd6cf" stroke-width="2" />
+  <!-- Window on right -->
+  <rect x="460" y="88" width="50" height="80" fill="#cfe2db" stroke="#1a4731" stroke-width="4" />
+  <!-- Countertop -->
+  <rect x="95" y="270" width="610" height="20" rx="3" fill="#4f5852" />
+  <!-- Lower cabinets -->
+  <rect x="110" y="290" width="145" height="115" fill="#e5dfd3" stroke="#bfb8ab" stroke-width="3" />
+  <rect x="255" y="290" width="145" height="115" fill="#e5dfd3" stroke="#bfb8ab" stroke-width="3" />
+  <rect x="400" y="290" width="145" height="115" fill="#e5dfd3" stroke="#bfb8ab" stroke-width="3" />
+  <rect x="545" y="290" width="145" height="115" fill="#e5dfd3" stroke="#bfb8ab" stroke-width="3" />
+  <!-- Cabinet handles -->
+  <line x1="168" y1="308" x2="198" y2="308" stroke="#1a4731" stroke-width="4" stroke-linecap="round" />
+  <line x1="312" y1="308" x2="342" y2="308" stroke="#1a4731" stroke-width="4" stroke-linecap="round" />
+  <line x1="458" y1="308" x2="488" y2="308" stroke="#1a4731" stroke-width="4" stroke-linecap="round" />
+  <line x1="602" y1="308" x2="632" y2="308" stroke="#1a4731" stroke-width="4" stroke-linecap="round" />
+  <!-- Stove & kettle -->
+  <rect x="290" y="262" width="76" height="8" fill="#1f2421" />
+  <rect x="565" y="232" width="38" height="38" rx="6" fill="#b45309" />
+  <rect x="615" y="242" width="28" height="28" rx="4" fill="#2d5a43" />
+  <!-- Hanging pendant lights -->
+  <line x1="250" y1="0" x2="250" y2="48" stroke="#1f2421" stroke-width="3" />
+  <path d="M225 60 Q250 38 275 60 Z" fill="#b45309" />
+  <line x1="560" y1="0" x2="560" y2="48" stroke="#1f2421" stroke-width="3" />
+  <path d="M535 60 Q560 38 585 60 Z" fill="#b45309" />
+</svg>
