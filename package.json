@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test": "node --test tests/verify-task1.mjs",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

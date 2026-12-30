@@ -112,8 +112,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <script>
+  import { filterAndSortProperties } from '../lib/filters';
   import { getErrorMessage } from '../lib/format';
-  import { fetchPublishedProperties, filterAndSortProperties } from '../lib/properties';
+  import { fetchPublishedProperties } from '../lib/properties';
   import { buildPropertyCard } from '../lib/propertyCard';
   import {
     isSortOption,
